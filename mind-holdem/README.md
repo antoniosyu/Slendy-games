@@ -8,6 +8,11 @@ Heads-up memory poker. Working title.
 4. Best five-card poker hand wins the round. Equal hands split and nobody scores.
 5. First to 5 round wins takes the match. A new grid is dealt every round.
 
+## Modes
+
+- **Solo**: play against a bot. It memorises imperfectly: each card is remembered with some chance (Easy 30%, Normal 50%, Hard 75%), it picks the best pair it remembers, and it sometimes slips to a neighbouring position. In testing it found the best possible hand about 6% / 24% / 57% of the time.
+- **Same screen**, **Host online**, **Join online**: two players.
+
 ## Defaults (changeable in the lobby)
 
 - Match: first to 5 (3 or 7)

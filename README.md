@@ -3,6 +3,6 @@ Just some quick games for fun
 
 ## Games
 - [Devil's Flow](devils-flow/) — heads-up Flow-style logic duel (same screen or online with a room code)
-- [Mind Hold'em](mind-holdem/) — heads-up memory poker: memorise a 4×4 grid of cards, then pick two from memory to make the best hand
+- [Mind Hold'em](mind-holdem/) — heads-up memory poker: memorise a 4×4 grid of cards, then pick two from memory to make the best hand (solo vs a bot, same screen or online)
 
 Hosted with GitHub Pages from the `main` branch root: `https://antoniosyu.github.io/slendy-games/`

@@ -114,7 +114,7 @@ main>*{flex:none}
 .sheet h1{font:900 clamp(30px,6vw,48px)/1.02 Unbounded,sans-serif;letter-spacing:-.03em;margin:0 0 10px}
 .sheet h2{font:700 20px/1.15 Unbounded,sans-serif;margin:0 0 8px}
 .sheet p{color:var(--muted);margin:0 0 14px}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
 .mode{text-align:left;border-radius:16px;padding:14px;background:var(--panel);border:1px solid var(--line)}
 .mode b{display:block;font:700 15px Unbounded,sans-serif;margin-bottom:4px}
 .mode span{color:var(--muted);font-size:14px}
@@ -145,7 +145,7 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes pulse{50%{opacity:.5}}
 @keyframes fade{from{opacity:0}}
-@media(max-width:640px){.modes{grid-template-columns:1fr}.logo{font-size:17px}.score{margin-left:0;width:100%;order:3}.pl{flex:1;justify-content:center}header{gap:8px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}.hb{padding:5px 10px;font-size:13px}.hbs{margin-left:auto;display:flex;gap:6px}.st h2{font-size:18px}.timer{font-size:24px}}
+@media(max-width:640px){.modes{grid-template-columns:1fr 1fr}.mode{padding:12px}.mode b{font-size:14px}.mode span{font-size:13px}.logo{font-size:17px}.score{margin-left:0;width:100%;order:3}.pl{flex:1;justify-content:center}header{gap:8px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}.hb{padding:5px 10px;font-size:13px}.hbs{margin-left:auto;display:flex;gap:6px}.st h2{font-size:18px}.timer{font-size:24px}}
 @media(min-width:641px){.hbs{display:flex;gap:6px}}
 
 
@@ -212,9 +212,20 @@ function bestPick(grid,house){let best=null;for(let i=0;i<16;i++)for(let j=i+1;j
 function shuffled(){const d=[];for(const r of RANKS)for(const s of SUITS)d.push(r+s);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 
 /* ---------- state & rules (host-authoritative pure reducer) ---------- */
-function newMatch(names,o,local){return deal({v:1,names,local,target:o.target,memoSecs:o.memo,pickSecs:o.pick,scores:[0,0],round:0,log:[],matchOver:false})}
-function deal(s){const d=shuffled();Object.assign(s,{grid:d.slice(0,16),house:d.slice(16,19),round:s.round+1,phase:'memo',memoStart:Date.now()+COUNTDOWN,memoDone:[false,false],pickStart:[null,null],picks:[null,null],ready:[false,false],result:null,first:s.round%2});return s}
-function toPick(s,now){s.phase='pick';s.pickStart=s.local?[null,null]:[now,now];if(s.local)s.pickStart[s.first]=now}
+function newMatch(names,o,local){return deal({v:1,names,local,solo:!!o.solo,level:o.level||'normal',target:o.target,memoSecs:o.memo,pickSecs:o.pick,scores:[0,0],round:0,log:[],matchOver:false})}
+function deal(s){const d=shuffled();Object.assign(s,{grid:d.slice(0,16),house:d.slice(16,19),round:s.round+1,phase:'memo',memoStart:Date.now()+COUNTDOWN,memoDone:[false,false],pickStart:[null,null],picks:[null,null],ready:[false,false],result:null,first:s.round%2});if(s.solo)s.memoDone[1]=true;return s}
+function toPick(s,now){s.phase='pick';s.pickStart=s.local?[null,null]:[now,now];if(s.local)s.pickStart[s.first]=now;if(s.solo)s.picks[1]=botPick(s)}
+/* single player: the bot "remembers" each card with some chance, picks the best pair it remembers,
+   and sometimes slips to a neighbouring position, like a person who half-remembers where a card was */
+const LEVELS={easy:{mem:.3,slip:.3,name:'Easy'},normal:{mem:.5,slip:.15,name:'Normal'},hard:{mem:.75,slip:.05,name:'Hard'}};
+function botPick(s){
+  const L=LEVELS[s.level]||LEVELS.normal,R=[];for(let k=0;k<16;k++)if(Math.random()<L.mem)R.push(k);
+  while(R.length<2){const k=Math.floor(Math.random()*16);if(!R.includes(k))R.push(k)}
+  let best=null;for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const h=evalHand([s.grid[R[i]],s.grid[R[j]],...s.house]);if(!best||cmp(h.score,best.h.score)>0)best={p:[R[i],R[j]],h}}
+  const p=best.p.map(k=>{if(Math.random()>=L.slip)return k;const r=k>>2,c=k&3,n=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<4&&b>=0&&b<4).map(([a,b])=>a*4+b);return n[Math.floor(Math.random()*n.length)]});
+  if(p[0]===p[1])p[1]=best.p.find(k=>k!==p[0]);
+  return p.sort((a,b)=>a-b);
+}
 function resolve(s){
   const hands=[0,1].map(i=>Array.isArray(s.picks[i])?evalHand([...s.picks[i].map(k=>s.grid[k]),...s.house]):null);
   let w;if(!hands[0]&&!hands[1])w=-1;else if(!hands[0])w=1;else if(!hands[1])w=0;else{const c=cmp(hands[0].score,hands[1].score);w=c>0?0:c<0?1:-1}
@@ -247,7 +258,7 @@ function apply(s0,a,from){
       if(s.picks[0]!==null&&s.picks[1]!==null)resolve(s);return s}
     case 'ready':{
       if(s.phase!=='reveal'||s.matchOver)return null;
-      if(s.local)s.ready=[true,true];else s.ready[from]=true;
+      if(s.local||s.solo)s.ready=[true,true];else s.ready[from]=true;
       if(s.ready[0]&&s.ready[1])deal(s);return s}
   }
   return null;
@@ -259,7 +270,7 @@ function view(s,p){if(!s)return s;const v=clone(s);if(v.phase==='memo')v.house=n
 let S=null;
 const net={mode:'local',me:0,peer:null,conn:null,code:'',offset:0,connected:false,guestName:'',fresh:false,ever:false};
 const ui={sel:[],sent:false,doneSent:false,readySent:false,counting:null,picker:null,finalShown:0};
-let lobby={mode:'local',names:['',''],myName:'',join:'',target:5,memo:20,pick:30};
+let lobby={mode:'solo',level:'normal',names:['',''],myName:'',join:'',target:5,memo:20,pick:30};
 let sound=true;try{sound=localStorage.getItem('mh-sound')!=='0'}catch(e){}
 const pname=i=>S?.names?.[i]||('Player '+(i+1));
 const hostNow=()=>Date.now()+net.offset;
@@ -279,7 +290,7 @@ function afterChange(prev){
   if(n!==p||newRound){ui.sel=[];ui.sent=false;ui.doneSent=false;ui.readySent=false;ui.counting=null;
     if(n==='memo'&&newRound){closeLayer();tone('deal')}
     if(n==='pick'){tone('flip');banner(S.local?pname(S.first)+' picks first':'Pick two',PC[S.local?S.first:me()])}
-    if(n==='reveal'){const w=S.result.winner;tone(w<0?'tie':(net.mode==='local'||w===net.me)?'win':'lose');if(S.matchOver&&ui.finalShown!==S.round){ui.finalShown=S.round;setTimeout(showFinal,1800)}}
+    if(n==='reveal'){const w=S.result.winner;tone(w<0?'tie':((net.mode==='local'&&!S.solo)||w===net.me)?'win':'lose');if(S.matchOver&&ui.finalShown!==S.round){ui.finalShown=S.round;setTimeout(showFinal,1800)}}
   }
   if(net.mode==='local'){const lp=localPicker();if(lp!==ui.picker){ui.sel=[];ui.picker=lp}}
   render();saveSess();
@@ -309,7 +320,7 @@ function clockInfo(){
   return null;
 }
 function renderHeader(){
-  const sc=S?S.scores:[0,0],names=S?S.names:(lobby.mode==='local'?[lobby.names[0]||'Player 1',lobby.names[1]||'Player 2']:['Host','Guest']);
+  const sc=S?S.scores:[0,0],names=S?S.names:lobby.mode==='solo'?['You','Bot']:(lobby.mode==='local'?[lobby.names[0]||'Player 1',lobby.names[1]||'Player 2']:['Host','Guest']);
   $('score').innerHTML=[0,1].map(i=>`<div class="pl"><i style="background:${PC[i]}"></i><span>${esc(names[i]||('Player '+(i+1)))}${net.mode!=='local'&&S&&i===net.me?' (you)':''}</span><b>${sc[i]}</b></div>`).join('');
   $('btnSound').textContent=sound?'Sound on':'Sound off';
 }
@@ -337,9 +348,9 @@ function render(){
   /* status */
   const opp=1-m;let kick=`Round ${S.round} · first to ${S.target}`,h2='',p='',extra='';
   if(ph==='memo'){h2=counting?'Get ready…':'Memorise the grid';p=counting?'All 16 cards turn face up in a moment.':'The cards flip face down when the clock runs out.';
-    if(net.mode!=='local'&&!counting)extra=`<div class="opp"><span class="tagp${S.memoDone[opp]?' ok':''}">${esc(pname(opp))}: ${S.memoDone[opp]?'ready to pick':'memorising'}</span></div>`}
+    if((net.mode!=='local'||S.solo)&&!counting)extra=`<div class="opp"><span class="tagp${S.memoDone[opp]?' ok':''}">${esc(pname(opp))}: ${S.memoDone[opp]?(S.solo?'ready when you are':'ready to pick'):'memorising'}</span></div>`}
   else if(ph==='pick'){
-    if(net.mode==='local'){const lp=localPicker(),ho2=handoff();
+    if(net.mode==='local'&&!S.solo){const lp=localPicker(),ho2=handoff();
       if(lp!==undefined){h2=`${esc(pname(lp))}, pick two`;p=`${esc(pname(1-lp))}, look away. Your hand is the 2 cards you pick plus the 3 house cards.`}
       else if(ho2!==null){h2=`Pass to ${esc(pname(ho2))}`;p=`${esc(pname(1-ho2))} has locked in.`}}
     else{const mine=pk[m];
@@ -350,7 +361,7 @@ function render(){
   else if(ph==='reveal'){const w=res.winner;kick=`Round ${S.round} result`;h2=w<0?'Split pot':`${esc(pname(w))} wins the round`;
     const hs=res.hands;p=w<0?(hs[0]?'Both hands tie, so nobody scores.':'Both players folded, so nobody scores.'):(!hs[1-w]?`${esc(pname(1-w))} ran out of time and folded.`:hs[0].score[0]!==hs[1].score[0]?`${CATS[hs[w].score[0]]} beats ${CATS[hs[1-w].score[0]].toLowerCase()}.`:'Same hand type, decided on the higher cards.');
     if(S.matchOver)kick=`Match over · first to ${S.target}`;
-    if(net.mode!=='local'&&!S.matchOver)extra=`<div class="opp"><span class="tagp${S.ready[opp]?' ok':''}">${esc(pname(opp))}: ${S.ready[opp]?'ready':'looking'}</span></div>`}
+    if(net.mode!=='local'&&!S.solo&&!S.matchOver)extra=`<div class="opp"><span class="tagp${S.ready[opp]?' ok':''}">${esc(pname(opp))}: ${S.ready[opp]?'ready':'looking'}</span></div>`}
   const pc=ph==='reveal'&&res.winner>=0?PC[res.winner]:ph==='pick'?PC[m]:'var(--gold)';
   st.innerHTML=`<div class="card0 st" style="border-top:3px solid ${pc}"><div class="st-row"><div><div class="kicker">${kick}</div><h2>${h2}</h2></div>${ci&&ci.kind!=='count'?`<div class="timer${ci.left<6?' low':''}" data-clock>${Math.ceil(ci.left)}</div>`:''}</div><p>${p}</p>${ci&&ci.kind!=='count'?`<div class="tbar"><i data-bar style="width:${100*ci.left/ci.secs}%"></i></div>`:''}${extra}</div>`;
   /* house / hands */
@@ -413,18 +424,18 @@ function showLobby(){
   const L=lobby;
   if(layer.firstElementChild?.dataset.key==='lobby')readLobby(layer.firstElementChild);
   const m=L.mode;
-  let b=`<h1>Mind Hold'em</h1><p>Sixteen cards, face up for a few seconds. Then they flip, three house cards land, and each of you picks two positions from memory. Best poker hand wins the round.</p>
-  <div class="modes">${[['local','Same screen','Two players, one device'],['host','Host online','Get a room code to share'],['join','Join online','Enter a friend’s code']].map(([k,t,s])=>`<button class="mode${m===k?' sel':''}" data-m="${k}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>`;
+  let b=`<h1>Mind Hold'em</h1><p>Sixteen cards, face up for a few seconds. Then they flip, three house cards land, and you pick two positions from memory. Best poker hand wins the round. Play solo against a bot, or against a friend.</p>
+  <div class="modes">${[['solo','Solo','Play against the computer'],['local','Same screen','Two players, one device'],['host','Host online','Get a room code to share'],['join','Join online','Enter a friend’s code']].map(([k,t,s])=>`<button class="mode${m===k?' sel':''}" data-m="${k}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>`;
   if(m==='join'){
     b+=`<div class="fields"><label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Player 2"></label><label class="f">Room code<input id="fCode" maxlength="6" value="${esc(L.join)}" placeholder="ABCDE" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.1em"></label></div>
     <div class="status${net.connected?' ok':''}">${net.mode==='guest'?(net.connected?'<i></i>Connected. Waiting for the host to start':'<i></i>Connecting…'):''}</div>
     <div class="foot">${S?'<button class="btn" id="lClose">Back to game</button>':''}<button class="btn gold" id="lGo" ${!ONLINE?'disabled':''}>Join room</button></div>${!ONLINE?'<p class="hint">Online play needs the hosted version of the game.</p>':''}`;
   }else{
-    b+=`<div class="fields">${m==='local'?`<label class="f">Player 1<input id="fN0" maxlength="16" value="${esc(L.names[0])}" placeholder="Player 1"></label><label class="f">Player 2<input id="fN1" maxlength="16" value="${esc(L.names[1])}" placeholder="Player 2"></label>`:`<label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Player 1"></label>`}
+    b+=`<div class="fields">${m==='solo'?`<label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="You"></label><label class="f">Bot difficulty${opt('fD',[['easy','Easy'],['normal','Normal'],['hard','Hard']],L.level)}</label>`:m==='local'?`<label class="f">Player 1<input id="fN0" maxlength="16" value="${esc(L.names[0])}" placeholder="Player 1"></label><label class="f">Player 2<input id="fN1" maxlength="16" value="${esc(L.names[1])}" placeholder="Player 2"></label>`:`<label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Player 1"></label>`}
     <label class="f">Match${opt('fT',[[3,'First to 3'],[5,'First to 5'],[7,'First to 7']],L.target)}</label>
     <label class="f">Memorise time${opt('fM',[[10,'10 seconds'],[15,'15 seconds'],[20,'20 seconds'],[30,'30 seconds']],L.memo)}</label>
     <label class="f">Pick clock${opt('fP',[[15,'15 seconds'],[30,'30 seconds'],[45,'45 seconds'],[60,'60 seconds']],L.pick)}</label></div>
-    ${m==='local'?'<p class="hint">Same screen: you both memorise together, then pick one at a time while the other looks away. Who picks first alternates each round.</p>':''}`;
+    ${m==='solo'?'<p class="hint">The bot memorises too, but not perfectly: it forgets some cards and sometimes mixes up neighbouring positions. Harder bots remember more.</p>':''}${m==='local'?'<p class="hint">Same screen: you both memorise together, then pick one at a time while the other looks away. Who picks first alternates each round.</p>':''}`;
     if(m==='host'){
       if(!ONLINE)b+=`<p class="hint">Online play needs the hosted version of the game.</p>`;
       else if(net.mode==='host'&&net.code)b+=`<p>Share this code, or the link, with your opponent.</p><div class="code">${net.code}</div><div class="foot" style="justify-content:flex-start;margin-bottom:12px"><button class="btn" id="lCopy">Copy invite link</button></div><div class="status${net.connected?' ok':''}"><i></i>${net.connected?esc(net.guestName||'Opponent')+' joined':'Waiting for your opponent…'}</div>`;
@@ -438,14 +449,14 @@ function showLobby(){
   if(q('lHost'))q('lHost').onclick=()=>{read();hostRoom()};
   if(q('lGo'))q('lGo').onclick=()=>{read();
     if(L.mode==='join'){if(!L.join)return toast('Enter a room code');joinRoom(L.join);return}
-    if(L.mode==='local')teardown();
-    const names=L.mode==='local'?[L.names[0]||'Player 1',L.names[1]||'Player 2']:[L.myName||'Host',net.guestName||'Guest'];
-    const prev=null;S=newMatch(names,{target:+L.target,memo:+L.memo,pick:+L.pick},L.mode==='local');ui.finalShown=0;closeLayer();
+    const solo=L.mode==='solo';if(L.mode==='local'||solo)teardown();
+    const names=solo?[L.myName||'You','Bot · '+LEVELS[L.level].name]:L.mode==='local'?[L.names[0]||'Player 1',L.names[1]||'Player 2']:[L.myName||'Host',net.guestName||'Guest'];
+    const prev=null;S=newMatch(names,{target:+L.target,memo:+L.memo,pick:+L.pick,solo,level:L.level},L.mode==='local');ui.finalShown=0;closeLayer();
     if(net.mode==='host')broadcast();afterChange(prev);
   };
   if(!S)render();
 }
-function readLobby(o){const L=lobby,v=id=>o.querySelector('#'+id)?.value;if(v('fN0')!==undefined)L.names[0]=v('fN0').trim();if(v('fN1')!==undefined)L.names[1]=v('fN1').trim();if(v('fMy')!==undefined)L.myName=v('fMy').trim();if(v('fT')!==undefined)L.target=+v('fT');if(v('fM')!==undefined)L.memo=+v('fM');if(v('fP')!==undefined)L.pick=+v('fP');if(v('fCode')!==undefined)L.join=v('fCode').trim().toUpperCase()}
+function readLobby(o){const L=lobby,v=id=>o.querySelector('#'+id)?.value;if(v('fN0')!==undefined)L.names[0]=v('fN0').trim();if(v('fN1')!==undefined)L.names[1]=v('fN1').trim();if(v('fMy')!==undefined)L.myName=v('fMy').trim();if(v('fT')!==undefined)L.target=+v('fT');if(v('fD')!==undefined)L.level=v('fD');if(v('fM')!==undefined)L.memo=+v('fM');if(v('fP')!==undefined)L.pick=+v('fP');if(v('fCode')!==undefined)L.join=v('fCode').trim().toUpperCase()}
 function showFinal(){
   if(!S||!S.matchOver)return;const w=S.result.winner;
   const h=`<div class="kicker" style="color:${PC[w]}">First to ${S.target} · ${S.round} rounds</div><h1 style="--wc:${PC[w]}">${esc(pname(w))} wins the match</h1>
@@ -453,7 +464,7 @@ function showFinal(){
   <div class="hist">${S.log.slice().reverse().map(r=>`<div>Round ${r.round}: ${r.w<0?'<b>split</b>':`<b style="color:${PC[r.w]}">${esc(pname(r.w))}</b>`} · ${esc(r.h[0])} vs ${esc(r.h[1])}</div>`).join('')}</div>
   <div class="foot"><button class="btn" id="fView">View last hand</button>${net.mode!=='guest'?'<button class="btn gold" id="fNew">New match</button>':'<span class="hint">The host can start a new match.</span>'}</div>`;
   const o=overlay(h,'win');o.querySelector('#fView').onclick=closeLayer;if(o.querySelector('#fNew'))o.querySelector('#fNew').onclick=showLobby;
-  if(net.mode==='local'||w===net.me){confetti(PC[w]);tone('win')}
+  if((net.mode==='local'&&!S.solo)||w===net.me){confetti(PC[w]);tone('win')}
 }
 function rulesBox(){const o=overlay(`<div class="rules"><h1>How to play</h1><ol>
 <li>Both players see the <b>same 4×4 grid</b> of 16 cards, labelled <b>A to P</b>. <span>Memorise them. The clock is set in the lobby (20 seconds by default). Tap “I've got it” to flip early once you're both ready.</span></li>
@@ -462,6 +473,7 @@ function rulesBox(){const o=overlay(`<div class="rules"><h1>How to play</h1><ol>
 <li>The <b>best five-card poker hand</b> wins the round. <span>Equal hands split the pot and nobody scores.</span></li>
 <li>The pick clock is 30 seconds by default. <span>If you've chosen two cards they lock in automatically at the buzzer. If not, you fold the round.</span></li>
 <li>First to <b>5 round wins</b> takes the match (3 or 7 in the lobby). A fresh grid is dealt every round.</li>
+<li><b>Solo</b> plays against a bot that memorises imperfectly (Easy, Normal or Hard).</li>
 <li>On one screen you memorise together, then pick one at a time while the other looks away. <span>Who picks first alternates each round.</span></li></ol>
 <h2>Hand ranks, best first</h2><ol class="ranks"><li>Straight flush</li><li>Four of a kind</li><li>Full house</li><li>Flush</li><li>Straight</li><li>Three of a kind</li><li>Two pair</li><li>Pair</li><li>High card</li></ol>
 <p class="hint">Aces count high or low in a straight (A-2-3-4-5). Suits are coloured differently (♠ black, ♥ red, ♦ blue, ♣ green) to help you spot flushes.</p>
