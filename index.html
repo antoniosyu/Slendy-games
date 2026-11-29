@@ -1,9 +1,79 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Slendy games</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#120a0e;color:#f3e9ec;font:16px/1.5 system-ui,sans-serif}
-main{max-width:520px;padding:24px}h1{margin:0 0 16px}a.g{display:block;padding:16px 20px;border:1px solid #4a2530;border-radius:12px;color:inherit;text-decoration:none;background:#1d1016}
-a.g:hover{border-color:#e0405a}a.g b{display:block;font-size:1.15em}a.g span{opacity:.7}</style></head>
-<body><main><h1>Slendy games</h1>
-<a class="g" href="devils-flow/"><b>Devil's Flow</b><span>Heads-up Flow-style logic duel. Play on one screen or online with a room code.</span></a>
-</main></body></html>
+<meta name="description" content="Quick head-to-head party games. Play on one screen or online with a room code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0709;--panel:#151014;--line:#2e2228;--ink:#f6efe9;--muted:#b4a6ab}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(900px 600px at 15% 0%,#2a0d16 0%,transparent 60%),radial-gradient(900px 600px at 100% 100%,#0f3326 0%,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:1040px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+header{margin-bottom:28px}
+h1{font:900 clamp(34px,7vw,60px)/1 Unbounded,sans-serif;letter-spacing:-.03em;margin:0 0 10px}
+header p{color:var(--muted);margin:0;font-size:17px;max-width:520px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}
+a.g{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+a.g:hover,a.g:focus-visible{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 20px 50px -24px var(--ac);outline:none}
+.art{aspect-ratio:16/9;display:grid;place-items:center;background:var(--artbg)}
+.art svg{width:100%;height:100%;display:block}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body b{font:700 21px/1.15 Unbounded,sans-serif;letter-spacing:-.02em}
+.body span{color:var(--muted);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tags i{font-style:normal;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.play{margin-top:auto;padding-top:8px;font-weight:800;color:var(--ac)}
+footer{margin-top:28px;color:var(--muted);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Slendy games</h1>
+    <p>Quick head-to-head games. Play on one screen, or online with a room code.</p>
+  </header>
+  <div class="games">
+    <a class="g" href="devils-flow/" style="--ac:#ff3b5c;--artbg:radial-gradient(circle at 30% 30%,#3a1020,#120609)">
+      <div class="art"><svg viewBox="0 0 320 180" aria-hidden="true">
+        <g stroke="#3b222a" stroke-width="2" fill="#22141a">
+          <rect x="70" y="20" width="35" height="35" rx="6"/><rect x="107" y="20" width="35" height="35" rx="6"/><rect x="144" y="20" width="35" height="35" rx="6"/><rect x="181" y="20" width="35" height="35" rx="6"/><rect x="218" y="20" width="35" height="35" rx="6"/>
+          <rect x="70" y="57" width="35" height="35" rx="6"/><rect x="107" y="57" width="35" height="35" rx="6"/><rect x="144" y="57" width="35" height="35" rx="6"/><rect x="181" y="57" width="35" height="35" rx="6"/><rect x="218" y="57" width="35" height="35" rx="6"/>
+          <rect x="70" y="94" width="35" height="35" rx="6"/><rect x="107" y="94" width="35" height="35" rx="6"/><rect x="144" y="94" width="35" height="35" rx="6"/><rect x="181" y="94" width="35" height="35" rx="6"/><rect x="218" y="94" width="35" height="35" rx="6"/>
+          <rect x="70" y="131" width="35" height="35" rx="6"/><rect x="107" y="131" width="35" height="35" rx="6"/><rect x="144" y="131" width="35" height="35" rx="6"/><rect x="181" y="131" width="35" height="35" rx="6"/><rect x="218" y="131" width="35" height="35" rx="6"/>
+        </g>
+        <path d="M87 37 V111 H161 V148" fill="none" stroke="#ff5c7a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+        <path d="M124 37 H235 V111" fill="none" stroke="#4dabf7" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+        <circle cx="87" cy="37" r="13" fill="#ff5c7a"/><circle cx="161" cy="148" r="13" fill="#ff5c7a"/><circle cx="124" cy="37" r="13" fill="#4dabf7"/><circle cx="235" cy="111" r="13" fill="#4dabf7"/>
+        <circle cx="198" cy="148" r="13" fill="#ffd43b"/>
+      </svg></div>
+      <div class="body"><b>Devil's Flow</b><span>A logic duel on a Flow board. Take turns dropping lettered dots, then call the board unsolvable and make your opponent prove it.</span>
+        <div class="tags"><i>2 players</i><i>Same screen</i><i>Online</i></div><div class="play">Play →</div></div>
+    </a>
+    <a class="g" href="mind-holdem/" style="--ac:#f2c14e;--artbg:radial-gradient(circle at 70% 30%,#14402f,#06100c)">
+      <div class="art"><svg viewBox="0 0 320 180" aria-hidden="true">
+        <defs><pattern id="bk" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#123f30"/><rect width="4" height="8" fill="#174f3b"/></pattern></defs>
+        <g font-family="Unbounded,sans-serif" font-weight="700" text-anchor="middle">
+          <g transform="translate(40 22)"><rect width="44" height="62" rx="6" fill="url(#bk)" stroke="#2e6b52" stroke-width="2"/><text x="22" y="39" font-size="20" fill="#f2c14e">A</text></g>
+          <g transform="translate(92 22)"><rect width="44" height="62" rx="6" fill="#fbf8f1"/><text x="12" y="20" font-size="14" fill="#d62839">A</text><text x="30" y="52" font-size="22" fill="#d62839">♥</text></g>
+          <g transform="translate(144 22)"><rect width="44" height="62" rx="6" fill="url(#bk)" stroke="#2e6b52" stroke-width="2"/><text x="22" y="39" font-size="20" fill="#f2c14e">C</text></g>
+          <g transform="translate(40 94)"><rect width="44" height="62" rx="6" fill="#fbf8f1"/><text x="12" y="20" font-size="14" fill="#1f6fd1">K</text><text x="30" y="52" font-size="22" fill="#1f6fd1">♦</text></g>
+          <g transform="translate(92 94)"><rect width="44" height="62" rx="6" fill="url(#bk)" stroke="#2e6b52" stroke-width="2"/><text x="22" y="39" font-size="20" fill="#f2c14e">F</text></g>
+          <g transform="translate(144 94)"><rect width="44" height="62" rx="6" fill="url(#bk)" stroke="#f2c14e" stroke-width="3"/><text x="22" y="39" font-size="20" fill="#f2c14e">G</text></g>
+          <g transform="translate(212 58) rotate(-6)"><rect width="48" height="68" rx="6" fill="#fbf8f1"/><text x="13" y="21" font-size="15" fill="#161616">A</text><text x="33" y="56" font-size="24" fill="#161616">♠</text></g>
+          <g transform="translate(248 52) rotate(7)"><rect width="48" height="68" rx="6" fill="#fbf8f1"/><text x="13" y="21" font-size="15" fill="#178a4a">K</text><text x="33" y="56" font-size="24" fill="#178a4a">♣</text></g>
+        </g>
+      </svg></div>
+      <div class="body"><b>Mind Hold'em</b><span>Memorise a grid of 16 cards. They flip face down, three house cards land, and you pick two from memory to make the best poker hand.</span>
+        <div class="tags"><i>Solo vs bot</i><i>2 players</i><i>Same screen</i><i>Online</i></div><div class="play">Play →</div></div>
+    </a>
+  </div>
+  <footer>Works on phones, tablets and laptops. Online games connect directly between the two players, so no account is needed.</footer>
+</main>
+</body>
+</html>
