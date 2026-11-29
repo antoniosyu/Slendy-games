@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Devil's Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a televised head-to-head logic duel, dark and theatrical
+   IDEA the Devil's Plan game table: a lit board on a black stage, a dramatic "unsolvable" call
+   PICTURE the board itself, large, with glowing dots and Flow-style pipes
+   COLOUR near-black wine ground, bone ink, crimson accent, ice-blue second player, vivid pair colours
+   TYPE Unbounded display + Manrope text
+   LAYOUT laptop: board left filling height, control panel right; phone: board on top, panel below */
+:root{color-scheme:dark;--bg:#0b0608;--bg2:#160a0e;--panel:#1b0f13;--panel2:#24141a;--line:#3b222a;--ink:#f7ede9;--muted:#bfa7ad;--red:#ff3b5c;--blue:#5ec8ff;--cell:#22141a;--cell2:#2b1920;--wall:#f7ede9}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(1200px 700px at 30% 20%,#2a0d16 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(3vw,16px,env(safe-area-inset-right,0px)) 10px max(3vw,16px,env(safe-area-inset-left,0px));padding-top:calc(12px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);background:rgba(11,6,8,.7);backdrop-filter:blur(8px)}
+.logo{font:900 22px/1 Unbounded,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo svg{width:30px;height:30px}
+.score{display:flex;gap:8px;margin-left:auto;align-items:center}
+.pl{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:700;transition:.3s}
+.pl b{font:700 16px Unbounded,sans-serif}
+.pl i{width:10px;height:10px;border-radius:50%;display:block}
+.pl.on{border-color:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.pl.p0{color:var(--red)}.pl.p1{color:var(--blue)}
+.pl span{color:var(--ink)}
+.hb{background:none;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px}
+.hb:hover{background:var(--panel2)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,30vw,360px);min-height:0}
+.stage{position:relative;display:grid;place-items:center;padding:clamp(12px,3vw,36px);min-height:0}
+#board{width:100%;height:100%;max-height:calc(100svh - 120px);touch-action:none;user-select:none;overflow:visible}
+.side{border-left:1px solid var(--line);background:linear-gradient(180deg,var(--bg2),var(--bg));padding:18px 18px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+/* flex items with overflow:hidden may shrink to nothing and clip (this cut off the timer); never let side blocks shrink */
+.side>*{flex-shrink:0}
+.turn{border-radius:18px;padding:18px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+.clock{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.turn .kicker+.clock{margin:10px 0 0;padding:0;border:0}
+.turn .tbar{margin-bottom:12px}
+.clock small{font-weight:800;font-size:13px;color:var(--muted)}
+.clock .timer{margin:0}
+.tbar{height:4px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--pc,var(--red));transition:width .25s linear}
+.turn::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--pc,var(--red))}
+.turn h2{font:700 24px/1.1 Unbounded,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.turn p{margin:0;color:var(--muted);font-size:15px}
+.kicker{font-weight:800;font-size:13px;color:var(--pc,var(--red))}
+.sockets{display:flex;gap:10px;margin-top:14px}
+.sock{width:42px;height:42px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font:700 16px Unbounded,sans-serif;color:#14060a;transition:.25s}
+.sock.f{border:none;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.acts{display:grid;gap:10px}
+.btn{border:none;border-radius:14px;padding:14px 16px;font-weight:800;font-size:16px;background:var(--panel2);border:1px solid var(--line);transition:transform .12s,background .2s,opacity .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);background:#2f1a21}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.go{background:var(--ink);color:#14060a;border-color:var(--ink)}
+.btn.go:hover:not(:disabled){background:#fff}
+.btn.devil{background:linear-gradient(135deg,#ff3b5c,#b3123a);border:none;color:#fff;font-family:Unbounded,sans-serif;font-weight:700;letter-spacing:.01em}
+.btn.devil:hover:not(:disabled){background:linear-gradient(135deg,#ff5a76,#c81843);box-shadow:0 8px 30px -8px #ff3b5c}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sect h3{font:700 14px Unbounded,sans-serif;margin:0 0 10px;color:var(--muted)}
+.pairs{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}
+.chip .d{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px Unbounded,sans-serif;color:#14060a}
+.chip.open .d{box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
+.chip small{color:var(--muted);font-weight:600}
+.chip.ok{border-color:#3fbf7f}
+.chip.ok small{color:#6ee7a8}
+.chip button{background:none;border:none;color:var(--muted);padding:0 2px;font-size:16px}
+.log{font-size:14px;color:var(--muted);display:grid;gap:4px;max-height:180px;overflow:auto}
+.log div b{color:var(--ink)}
+.timer{font:700 30px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;margin-top:10px;white-space:nowrap}
+.timer.low{color:var(--red);animation:pulse 1s infinite}
+.hint{font-size:14px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+/* board svg */
+.cl{fill:url(#cg);stroke:#3a232b;stroke-width:1.5;transition:fill .2s}
+.cl.hv{fill:#3b2129;stroke:#ff3b5c88}
+.wall{stroke:var(--wall);stroke-width:9;stroke-linecap:round}
+.dot{transform-box:fill-box;transform-origin:center}
+.dot.pop{animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+.dot text{font:700 34px Unbounded,sans-serif;fill:#14060a;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.ring{fill:none;stroke-width:4;transform-box:fill-box;transform-origin:center;animation:ring 1.8s ease-out infinite}
+.staged circle.s{stroke-dasharray:10 8;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.pipe{fill:none;stroke-linecap:round;stroke-linejoin:round}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.5}}
+/* popover */
+.pop{position:fixed;z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:280px;box-shadow:0 20px 50px -10px #000;animation:pin .18s ease-out}
+.ptl{width:100%;font-size:13px;font-weight:700;color:var(--muted);padding:2px 4px 4px}
+.pop button{border:none;border-radius:12px;padding:8px 10px;background:var(--panel);display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.pop button:hover{background:#3a222a}
+.pop .d{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px Unbounded,sans-serif;color:#14060a}
+@keyframes pin{from{opacity:0;transform:translateY(6px) scale(.96)}}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px max(4vw,16px);background:rgba(6,2,4,.78);backdrop-filter:blur(6px);overflow:auto;animation:fade .25s}
+.card{width:min(860px,100%);background:linear-gradient(180deg,#1f1116,#140a0e);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,36px);box-shadow:0 40px 120px -30px #000}
+.card h1{font:900 clamp(32px,6vw,52px)/1.02 Unbounded,sans-serif;letter-spacing:-.03em;margin:0 0 10px}
+.card h2{font:700 22px/1.15 Unbounded,sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+.card p{color:var(--muted);margin:0 0 14px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.mode{text-align:left;border-radius:18px;padding:16px;background:var(--panel);border:1px solid var(--line);transition:.2s}
+.mode b{display:block;font:700 16px Unbounded,sans-serif;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:14px}
+.mode.sel{border-color:var(--red);background:#2a1119;box-shadow:0 0 0 3px #ff3b5c33}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin:10px 0 18px}
+.bt{border-radius:16px;padding:10px;background:var(--panel);border:1px solid var(--line);text-align:left;transition:.2s}
+.bt svg{width:100%;aspect-ratio:1;display:block;margin-bottom:6px}
+.bt b{font-size:14px;display:block}
+.bt small{color:var(--muted);font-size:13px}
+.bt.sel{border-color:var(--red);box-shadow:0 0 0 3px #ff3b5c33}
+.bt:hover{transform:translateY(-2px)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+label.f{display:grid;gap:6px;font-weight:700;font-size:14px;color:var(--muted)}
+input,select{font:600 16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+input:focus,select:focus{outline:2px solid var(--red);outline-offset:1px}
+.code{font:900 clamp(34px,8vw,56px)/1 Unbounded,sans-serif;letter-spacing:.08em;color:var(--ink);margin:6px 0 10px}
+.status{font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
+.status i{width:10px;height:10px;border-radius:50%;background:#e9a23b;animation:pulse 1.2s infinite}
+.status.ok i{background:#3fbf7f;animation:none}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.nextb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.nbp svg{width:100%;max-height:min(56vh,460px);aspect-ratio:1;display:block;margin:auto}
+.otimer{font:700 22px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.otimer.low{color:var(--red);animation:pulse 1s infinite}
+@media(max-width:700px){.nextb{grid-template-columns:1fr}.nbp svg{max-height:52vh}}
+.rules ol{padding-left:20px;margin:0 0 14px;display:grid;gap:8px}
+.rules li{color:var(--ink)}
+.rules li span{color:var(--muted)}
+#stamp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#ff3b5c55,transparent 60%)}
+#stamp div{font:900 clamp(40px,11vw,120px)/1 Unbounded,sans-serif;letter-spacing:-.04em;color:#fff;text-shadow:0 0 40px #ff3b5c,0 0 2px #fff;transform:rotate(-8deg);animation:stamp 1.6s cubic-bezier(.2,1.4,.4,1) forwards;text-align:center}
+#stamp small{display:block;font:700 clamp(16px,3vw,26px) Manrope,sans-serif;letter-spacing:0;margin-top:14px;text-shadow:none;color:#ffd6de}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(3);opacity:0}25%{transform:rotate(-8deg) scale(.95);opacity:1}35%{transform:rotate(-8deg) scale(1.03)}80%{opacity:1}100%{transform:rotate(-8deg) scale(1);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.win h1{background:linear-gradient(90deg,var(--wc),#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#confetti{position:fixed;inset:0;z-index:45;pointer-events:none;width:100%;height:100%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700;animation:pin .2s}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}.side{border-left:none;border-top:1px solid var(--line);overflow:visible}.stage{padding:14px 12px 6px}#board{max-height:62svh}.app{height:auto;min-height:100%}html,body{height:auto}}
+@media(max-width:640px){.modes{grid-template-columns:1fr}.logo{font-size:18px}.score{margin-left:0;width:100%}.pl{flex:1;justify-content:center}header{gap:10px}}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 50% at 20% 30%,#ff3b5c22,transparent 70%),radial-gradient(35% 45% at 80% 70%,#5ec8ff18,transparent 70%);background-size:200% 200%;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{0%{background-position:0% 0%,100% 100%}100%{background-position:60% 40%,30% 60%}}
+.gl.flash{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.9;stroke-width:90}100%{opacity:.22;stroke-width:52}}
+.banner{position:fixed;left:0;right:0;top:38%;z-index:35;pointer-events:none;display:grid;place-items:center;padding:18px;background:linear-gradient(90deg,transparent,var(--bc) 20%,var(--bc) 80%,transparent);color:#14060a;font:900 clamp(24px,5vw,44px)/1 Unbounded,sans-serif;letter-spacing:-.02em;animation:sweep 1.25s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes sweep{0%{transform:translateX(-100%) skewX(-12deg);opacity:0}25%{transform:translateX(0) skewX(-6deg);opacity:1}75%{transform:translateX(0) skewX(-6deg);opacity:1}100%{transform:translateX(100%) skewX(-12deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 24 V12 a5 5 0 0 1 5-5 h8 a5 5 0 0 1 5 5 v4" fill="none" stroke="#ff3b5c" stroke-width="4" stroke-linecap="round"/><circle cx="6" cy="24" r="4.5" fill="#ff3b5c"/><circle cx="24" cy="18" r="4.5" fill="#5ec8ff"/></svg>Devil's Flow</div>
+    <div class="score" id="score"></div>
+    <button class="hb" id="btnRules">Rules</button>
+    <button class="hb" id="btnSound" aria-label="Toggle sound">Sound on</button>
+    <button class="hb" id="btnMenu">Menu</button>
+  </header>
+  <main>
+    <div class="stage" id="stage"><svg id="board" role="img" aria-label="Game board"></svg></div>
+    <aside class="side" id="side"></aside>
+  </main>
+</div>
+<div id="layer"></div>
+<canvas id="confetti" hidden></canvas>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const U=100, LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const PAL=['#ff5c7a','#4dabf7','#ffd43b','#51cf66','#cc5de8','#ff922b','#22d3ee','#f783ac','#a9e34b','#9775fa','#ffa8a8','#63e6be','#e599f7','#74c0fc','#fab005','#e9ecef'];
+const PC=['#ff3b5c','#5ec8ff'];
+const col=L=>PAL[LET.indexOf(L)%PAL.length];
+const K=(r,c)=>r+','+c, RC=k=>k.split(',').map(Number);
+const WK=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const $=id=>document.getElementById(id);
+const ONLINE=typeof Peer!=='undefined'&&!/claude/i.test(location.hostname);
+
+/* ---------- boards ---------- */
+const grid=(R,C,f)=>Array.from({length:R},(_,r)=>Array.from({length:C},(_,c)=>f(r,c)?'.':'#').join(''));
+function wallsGarden(){const w=[];for(let r=0;r<3;r++)w.push(WK(K(r,2),K(r,3)));for(let c=4;c<7;c++)w.push(WK(K(3,c),K(4,c)));for(let c=0;c<2;c++)w.push(WK(K(4,c),K(5,c)));for(let r=5;r<7;r++)w.push(WK(K(r,4),K(r,5)));w.push(WK(K(1,5),K(2,5)));return w}
+function wallsLadder(){const w=[];for(let c=0;c<6;c++)w.push(WK(K(1,c),K(2,c)));for(let c=1;c<7;c++)w.push(WK(K(3,c),K(4,c)));for(let c=0;c<6;c++)w.push(WK(K(5,c),K(6,c)));return w}
+function wallsSpiral(){const w=[];for(let c=1;c<8;c++)w.push(WK(K(0,c),K(1,c)));for(let r=1;r<7;r++)w.push(WK(K(r,7),K(r,8)));for(let c=2;c<7;c++)w.push(WK(K(6,c),K(7,c)));for(let r=3;r<6;r++)w.push(WK(K(r,1),K(r,2)));for(let c=3;c<6;c++)w.push(WK(K(2,c),K(3,c)));return w}
+const S2=a=>a.map(([k,L])=>({k,L}));
+const PRESETS=[
+ {name:'Classic',sub:'7 × 7 open grid',mask:grid(7,7,()=>1),walls:[],seeds:S2([['1,1','X'],['5,5','X'],['1,5','Y']])},
+ {name:'Donut',sub:'Hollow core, clipped corners',mask:['#......#','........','........','...##...','...##...','........','........','#......#'],walls:[],seeds:S2([['0,1','X'],['7,6','X'],['3,2','Y']])},
+ {name:'Zigzag',sub:'A switchback band',mask:grid(8,9,(r,c)=>{const o=[0,1,2,3,3,2,1,0][r];return c>=o&&c<o+6}),walls:[],seeds:S2([['0,0','X'],['7,5','X'],['3,4','Y']])},
+ {name:'Crossroads',sub:'Four arms, no corners',mask:grid(10,10,(r,c)=>(r>=3&&r<=6)||(c>=3&&c<=6)),walls:[],seeds:S2([['0,3','X'],['9,6','X'],['4,0','Y'],['5,9','Y']])},
+ {name:'Walled Garden',sub:'7 × 7 with walls',mask:grid(7,7,()=>1),walls:wallsGarden(),seeds:S2([['0,2','X'],['0,3','X'],['6,0','Y']])},
+ {name:'Swiss Cheese',sub:'8 × 8 with holes',mask:['........','.#....#.','...#....','........','....#...','.#......','......#.','........'],walls:[],seeds:S2([['0,0','X'],['0,7','X'],['4,3','Y']])},
+ {name:'Hourglass',sub:'Pinched in the middle',mask:grid(9,9,(r,c)=>Math.abs(c-4)<=1+Math.abs(r-4)),walls:[],seeds:S2([['0,0','X'],['8,8','X'],['0,8','Y']])},
+ {name:'Ring',sub:'A thick loop round a void',mask:grid(9,9,(r,c)=>!(r>=2&&r<=6&&c>=2&&c<=6)),walls:[],seeds:S2([['0,0','X'],['8,8','X'],['4,0','Y'],['4,8','Y']])},
+ {name:'Twin Islands',sub:'Two halves, two bridges',mask:grid(7,11,(r,c)=>c!==5||r===1||r===5),walls:[],seeds:S2([['3,0','X'],['3,10','X'],['0,4','Y']])},
+ {name:'Ladder',sub:'Serpentine walls',mask:grid(8,7,()=>1),walls:wallsLadder(),seeds:S2([['0,0','X'],['7,6','X'],['4,3','Y']])},
+ {name:'Comb',sub:'Long teeth off a spine',mask:grid(8,9,(r,c)=>r<2||c%2===0),walls:[],seeds:S2([['7,0','X'],['7,8','X'],['7,4','Y']])},
+ {name:'Spiral',sub:'8 × 9 with a walled coil',mask:grid(8,9,()=>1),walls:wallsSpiral(),seeds:S2([['0,0','X'],['4,4','X'],['7,8','Y']])},
+ {name:'L-Bend',sub:'Wide elbow',mask:grid(9,9,(r,c)=>r>=5||c<=3),walls:[],seeds:S2([['0,0','X'],['8,8','X'],['0,3','Y'],['8,5','Y']])},
+];
+function mkRng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+function connected(b){const t=rt(b);const all=[...t.cells];if(!all.length)return false;const seen=new Set([all[0]]),q=[all[0]];while(q.length){const k=q.pop();for(const n of nbrs(t,k))if(!seen.has(n)){seen.add(n);q.push(n)}}return seen.size===all.length}
+function randomBoard(seed){
+  const rnd=mkRng(seed),ri=n=>Math.floor(rnd()*n);
+  const R=6+ri(4),C=6+ri(4);let m=Array.from({length:R},()=>Array(C).fill('.'));
+  const b={name:'Generated',sub:'Freshly generated '+R+' × '+C,mask:[],walls:[],seeds:[]};
+  const sync=()=>b.mask=m.map(x=>x.join(''));
+  [[0,0],[0,C-1],[R-1,0],[R-1,C-1]].forEach(([r,c])=>{if(rnd()<.45){m[r][c]='#';const dr=r?-1:1,dc=c?-1:1;if(rnd()<.5)m[r+dr][c]='#';if(rnd()<.5)m[r][c+dc]='#'}});
+  sync();
+  let holes=Math.floor(R*C*(.04+rnd()*.06));for(let i=0;i<60&&holes>0;i++){const r=1+ri(R-2),c=1+ri(C-2);if(m[r][c]!=='.')continue;m[r][c]='#';sync();if(connected(b))holes--;else{m[r][c]='.';sync()}}
+  let walls=Math.floor(R*C*(.05+rnd()*.08));for(let i=0;i<120&&walls>0;i++){const r=ri(R),c=ri(C),d=rnd()<.5,r2=d?r+1:r,c2=d?c:c+1;if(r2>=R||c2>=C||m[r][c]!=='.'||m[r2][c2]!=='.')continue;const w=WK(K(r,c),K(r2,c2));if(b.walls.includes(w))continue;b.walls.push(w);if(connected(b))walls--;else b.walls.pop()}
+  return b;
+}
+/* rotate (0-3 quarter turns) and maybe mirror a preset, so the same shape rarely looks the same twice */
+function transformBoard(b,rnd){
+  const t=rt(b),R=t.R,C=t.C,rot=Math.floor(rnd()*4),flip=rnd()<.5;
+  const f=k=>{let[r,c]=RC(k);if(flip)c=C-1-c;let h=R,w=C;for(let i=0;i<rot;i++){[r,c]=[c,h-1-r];[h,w]=[w,h]}return K(r,c)};
+  const R2=rot%2?C:R,C2=rot%2?R:C,cells=new Set([...t.cells].map(f));
+  const mask=Array.from({length:R2},(_,r)=>Array.from({length:C2},(_,c)=>cells.has(K(r,c))?'.':'#').join(''));
+  const walls=b.walls.map(w=>{const[a,z]=w.split('|');return WK(f(a),f(z))});
+  return{name:b.name,sub:b.sub,mask,walls,seeds:[]};
+}
+/* house dots are random too: sometimes none, otherwise an X pair kept apart, plus maybe a Y (single or pair) */
+function randomSeeds(b,rnd){
+  const ri=n=>Math.floor(rnd()*n),cells=[...rt(b).cells],used=new Set(),out=[];
+  if(rnd()<.4||cells.length<20)return out;
+  const md=(a,z)=>{const[r1,c1]=RC(a),[r2,c2]=RC(z);return Math.abs(r1-r2)+Math.abs(c1-c2)};
+  const pick=(near)=>{let best=null,bd=-1;for(let i=0;i<60;i++){const k=cells[ri(cells.length)];if(used.has(k))continue;if(!near){best=k;break}const d=md(k,near);if(d>=5){best=k;break}if(d>bd){bd=d;best=k}}if(best)used.add(best);return best};
+  const pair=L=>{const a=pick();if(!a)return;const z=pick(a);out.push({k:a,L});if(z)out.push({k:z,L})};
+  pair('X');
+  const y=ri(3);if(y===1){const k=pick();if(k)out.push({k,L:'Y'})}else if(y===2)pair('Y');
+  return out;
+}
+/* every round's board is dealt at random: half the time a reshaped preset, half the time a freshly generated grid */
+function dealBoard(rnd,used){
+  let b;
+  if(rnd()<.5){const pool=PRESETS.filter(p=>!used.has(p.name));const p=pool[Math.floor(rnd()*pool.length)]||PRESETS[0];used.add(p.name);b=transformBoard(p,rnd)}
+  else b=randomBoard(1+Math.floor(rnd()*1e6));
+  b.seeds=randomSeeds(b,rnd);return b;
+}
+let rtKey='',rtVal=null;
+function rt(b){const key=b.mask.join('/')+'#'+b.walls.join(';');if(key===rtKey)return rtVal;const cells=new Set();b.mask.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.')cells.add(K(r,c))}));rtKey=key;rtVal={R:b.mask.length,C:Math.max(...b.mask.map(x=>x.length)),cells,walls:new Set(b.walls)};return rtVal}
+function nbrs(t,k){const[r,c]=RC(k);return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].map(([a,b])=>K(a,b)).filter(n=>t.cells.has(n)&&!t.walls.has(WK(k,n)))}
+const adj=(t,a,b)=>nbrs(t,a).includes(b);
+
+/* ---------- game state & rules ---------- */
+const TARGET=3, TURN_SECS=120, ORDER_SECS=300;
+function fresh(board,names,proveSecs,match,scores=[0,0],starter=0,round=1){
+  const dots={};(board.seeds||[]).forEach(d=>dots[d.k]={L:d.L,by:-1});
+  return{board,names,proveSecs,turnSecs:TURN_SECS,orderSecs:ORDER_SECS,match,scores,starter,round,phase:'place',turn:starter,moveNo:0,dots,paths:{},lastPlacer:null,caller:null,prover:null,turnStart:Date.now(),proveStart:0,orderStart:0,winner:null,reason:'',log:[],matchOver:false,nextBoard:null};
+}
+function makeDeck(seed){const rnd=mkRng(seed),used=new Set();return Array.from({length:TARGET*2-1},()=>dealBoard(rnd,used))}
+function endRound(s,w,reason,msg){s.phase='over';s.winner=w;s.reason=reason;s.scores[w]++;s.log.unshift(msg);s.log=s.log.slice(0,40);
+  if(s.scores[w]>=TARGET)s.matchOver=true;else{s.nextBoard=s.match.deck[s.round%s.match.deck.length];s.orderStart=Date.now()}return s}
+/* the one running clock for the current phase, in host time: a turn, a proof, or the loser's first/second choice */
+function deadline(s){
+  if(!s)return null;
+  if(s.phase==='place'&&s.turnSecs&&s.turnStart)return{kind:'turn',secs:s.turnSecs,end:s.turnStart+s.turnSecs*1000};
+  if(s.phase==='prove'&&s.proveSecs)return{kind:'prove',secs:s.proveSecs,end:s.proveStart+s.proveSecs*1000};
+  if(s.phase==='over'&&!s.matchOver&&s.orderSecs&&s.orderStart)return{kind:'order',secs:s.orderSecs,end:s.orderStart+s.orderSecs*1000};
+  return null;
+}
+function startNext(s,firstIsLoser,msg){const loser=1-s.winner;const n=fresh(s.nextBoard,s.names,s.proveSecs,s.match,s.scores,firstIsLoser?loser:s.winner,s.round+1);n.log=[msg];return n}
+function counts(s,extra=[]){const n={};for(const k in s.dots){const L=s.dots[k].L;n[L]=(n[L]||0)+1}extra.forEach(d=>n[d.L]=(n[d.L]||0)+1);return n}
+const openLetters=(s,extra)=>{const n=counts(s,extra);return Object.keys(n).filter(L=>n[L]===1).sort()};
+function pathOcc(s,skip){const o={};for(const L in s.paths){if(L===skip)continue;s.paths[L].forEach(k=>o[k]=L)}return o}
+const need=s=>s.moveNo===0?1:2;
+function emptyCells(s,extra=[]){const t=rt(s.board),occ=pathOcc(s),ex=new Set(extra.map(d=>d.k));return[...t.cells].filter(k=>!s.dots[k]&&!occ[k]&&!ex.has(k))}
+function pathOK(s,L,p){
+  const t=rt(s.board);if(!Array.isArray(p)||!p.length)return false;
+  if(!s.dots[p[0]]||s.dots[p[0]].L!==L)return false;
+  const occ=pathOcc(s,L),seen=new Set();
+  for(let i=0;i<p.length;i++){const k=p[i];if(!t.cells.has(k)||seen.has(k)||occ[k])return false;seen.add(k);
+    if(i>0&&!adj(t,p[i-1],k))return false;
+    const d=s.dots[k];if(i>0&&d&&(d.L!==L||i!==p.length-1))return false}
+  return true;
+}
+function pairStatus(s){
+  const n=counts(s),out=[];
+  for(const L of Object.keys(n).sort()){const p=s.paths[L]||[];const done=n[L]===2&&p.length>1&&s.dots[p[p.length-1]]?.L===L&&p[p.length-1]!==p[0];out.push({L,n:n[L],len:p.length,done,ok:done&&p.length>=6})}
+  return out;
+}
+const allOK=s=>{const st=pairStatus(s);return st.length>0&&st.every(x=>x.ok)};
+function apply(s0,a,from){
+  const s=JSON.parse(JSON.stringify(s0));const nm=i=>s.names[i]||('Player '+(i+1));
+  const addLog=t=>{s.log.unshift(t);s.log=s.log.slice(0,40)};
+  switch(a.type){
+  case'place':{
+    if(s.phase!=='place'||from!==s.turn||!Array.isArray(a.dots)||a.dots.length!==need(s))return null;
+    const t=rt(s.board),occ=pathOcc(s),ks=new Set(),n=counts(s);
+    for(const d of a.dots){if(!t.cells.has(d.k)||s.dots[d.k]||occ[d.k]||ks.has(d.k)||!LET.includes(d.L)||d.L.length!==1)return null;ks.add(d.k);n[d.L]=(n[d.L]||0)+1;if(n[d.L]>2)return null}
+    a.dots.forEach(d=>s.dots[d.k]={L:d.L,by:from});
+    addLog('<b>'+esc(nm(from))+'</b> placed '+a.dots.map(d=>d.L).join(' + '));
+    s.lastPlacer=from;s.turn=1-from;s.moveNo++;s.turnStart=Date.now();return s}
+  case'call':{
+    if(s.phase!=='place'||from!==s.turn||s.moveNo<1)return null;
+    s.phase='prove';s.caller=from;s.prover=s.lastPlacer;s.proveStart=Date.now();
+    addLog('<b>'+esc(nm(from))+'</b> called it unsolvable');return s}
+  case'pplace':{
+    if(s.phase!=='prove'||from!==s.prover)return null;
+    const t=rt(s.board),occ=pathOcc(s);if(!t.cells.has(a.k)||s.dots[a.k]||occ[a.k]||!openLetters(s).includes(a.L))return null;
+    s.dots[a.k]={L:a.L,by:from,pv:true};return s}
+  case'punplace':{
+    // the prover may take back partners they placed during this proof, until they submit
+    if(s.phase!=='prove'||from!==s.prover)return null;
+    const d=s.dots[a.k];if(!d||!d.pv)return null;
+    delete s.dots[a.k];delete s.paths[d.L];return s}
+  case'path':{
+    if(s.phase!=='prove'||from!==s.prover)return null;
+    if(!a.p||a.p.length<=1){delete s.paths[a.L];return s}
+    if(!pathOK(s,a.L,a.p))return null;s.paths[a.L]=a.p;return s}
+  case'submit':{
+    if(s.phase!=='prove'||from!==s.prover||!allOK(s))return null;
+    return endRound(s,s.prover,'proved','<b>'+esc(nm(s.prover))+'</b> proved the board solvable')}
+  case'concede':{
+    if(s.phase==='prove'&&from===s.prover)return endRound(s,s.caller,'conceded','<b>'+esc(nm(from))+'</b> could not solve it');
+    return null}
+  case'timeout':{
+    // host clock decides; any player's client may ask, the reducer checks the deadline itself
+    const dl=deadline(s);if(!dl||Date.now()<dl.end)return null;
+    if(dl.kind==='turn')return endRound(s,1-s.turn,'turntime','<b>'+esc(nm(s.turn))+'</b> ran out of time to place');
+    if(dl.kind==='prove')return endRound(s,s.caller,'timeout','Time ran out for <b>'+esc(nm(s.prover))+'</b>');
+    const lf=Math.random()<.5,loser=1-s.winner;
+    return startNext(s,lf,'<b>'+esc(nm(loser))+'</b> didn’t choose in time, so the order was drawn at random: <b>'+esc(nm(lf?loser:s.winner))+'</b> goes first')}
+  case'order':{
+    if(s.phase!=='over'||s.matchOver||from!==1-s.winner)return null;const loser=from;
+    return startNext(s,a.first,'<b>'+esc(nm(loser))+'</b> chose to go '+(a.first?'first':'second'))}
+  }
+  return null;
+}
+
+/* ---------- app state ---------- */
+const net={mode:'local',me:0,peer:null,conn:null,code:'',offset:0,guestName:'',connected:false};
+let S=null, staged=[], ui={drag:null,hover:null,pop:null,prevPhase:null,done:new Set(),prevTurn:null,seen:new Set(),downK:null,moved:false};
+let lobby={mode:'local',first:'0',seed:Math.floor(Math.random()*1e6),secs:300,names:['',''],myName:'',join:''};
+let sound=true;
+try{sound=localStorage.getItem('df-sound')!=='0'}catch(e){}
+
+const actor=()=>!S?null:S.phase==='prove'?S.prover:S.turn;
+const canAct=()=>S&&S.phase!=='over'&&(net.mode==='local'||actor()===net.me);
+const pname=i=>S?.names?.[i]||('Player '+(i+1));
+const hostNow=()=>Date.now()+net.offset;
+
+function dispatch(a){
+  if(net.mode==='guest'){
+    if(a.type==='path'){const n=apply(S,a,net.me);if(n){S=n;render()}}
+    send({t:'act',a});return}
+  const from=net.mode==='local'?(a.type==='timeout'?0:a.type==='order'?1-S.winner:actor()):net.me;
+  commit(apply(S,a,from));
+}
+function commit(n){if(!n)return;S=n;if(net.mode==='host')broadcast();afterChange()}
+function banner(t,c){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.banner').forEach(b=>b.remove());const d=document.createElement('div');d.className='banner';d.style.setProperty('--bc',c);d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
+function afterChange(){
+  if(S.phase!=='place')staged=[];
+  if(S.phase==='place'&&ui.prevPhase==='over'){staged=[];ui.seen=new Set()}
+  if(S.phase==='place'&&(S.turn!==ui.prevTurn||ui.prevPhase!=='place')){const mine=net.mode!=='local'&&S.turn===net.me;banner(mine?'Your move':pname(S.turn)+'’s move',PC[S.turn])}
+  ui.prevTurn=S.phase==='place'?S.turn:null;
+  if(ui.prevPhase==='place'&&S.phase==='prove'){stamp();tone('call')}
+  if(S.phase==='over'&&ui.prevPhase!=='over')setTimeout(showResult,ui.prevPhase==='prove'?300:0);
+  if(S.phase==='place'&&ui.prevPhase==='over')closeLayer();
+  ui.prevPhase=S.phase;render();
+}
+function broadcast(){if(net.conn?.open)net.conn.send({t:'state',s:S,now:Date.now()})}
+function send(m){if(net.conn?.open)net.conn.send(m);else toast('Not connected to the host')}
+
+/* ---------- audio ---------- */
+let ac=null;
+function tone(kind){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const seq={place:[[660,.07]],stage:[[520,.05]],call:[[180,.35,'sawtooth'],[120,.4,'sawtooth']],win:[[523,.12],[659,.12],[784,.12],[1047,.3]],path:[[880,.05]],err:[[200,.12,'square']]}[kind]||[];let t=ac.currentTime;seq.forEach(([f,d,ty])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.8})}catch(e){}}
+
+/* ---------- board rendering ---------- */
+const svg=$('board');
+function boardSVG(b,mini){
+  const t=rt(b),{R,C}=t;let h='';
+  if(!mini){h+='<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e1b22"/><stop offset="1" stop-color="#1f1217"/></linearGradient><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".6"/></filter></defs><g filter="url(#sh)">';
+    for(const k of t.cells){const[r,c]=RC(k);h+=`<rect x="${c*U-6}" y="${r*U-6}" width="${U+12}" height="${U+12}" rx="10" fill="#120a0d"/>`}
+    h+='</g>'}
+  for(const k of t.cells){const[r,c]=RC(k);h+=`<rect class="cl" data-k="${k}" x="${c*U+5}" y="${r*U+5}" width="${U-10}" height="${U-10}" rx="${mini?10:18}" ${mini?'fill="#2f1b22"':''}/>`}
+  for(const w of t.walls){const[a,b2]=w.split('|');const[r1,c1]=RC(a),[r2,c2]=RC(b2);if(r1===r2){const x=Math.max(c1,c2)*U;h+=`<line class="wall" x1="${x}" y1="${r1*U+8}" x2="${x}" y2="${r1*U+U-8}" ${mini?'stroke="#f7ede9" stroke-width="12"':''}/>`}else{const y=Math.max(r1,r2)*U;h+=`<line class="wall" x1="${c1*U+8}" y1="${y}" x2="${c1*U+U-8}" y2="${y}" ${mini?'stroke="#f7ede9" stroke-width="12"':''}/>`}}
+  return{h,R,C};
+}
+function cen(k){const[r,c]=RC(k);return[c*U+U/2,r*U+U/2]}
+function render(){
+  renderHeader();
+  if(!S){const b=lobbyBoard();const{h,R,C}=boardSVG(b);svg.setAttribute('viewBox',`-20 -20 ${C*U+40} ${R*U+40}`);svg.innerHTML=h+demoOverlay(b);renderSide();return}
+  const{h,R,C}=boardSVG(S.board);
+  svg.setAttribute('viewBox',`-20 -20 ${C*U+40} ${R*U+40}`);
+  let o='';const doneNow=new Set(pairStatus(S).filter(x=>x.done).map(x=>x.L));
+  for(const L in S.paths){const p=S.paths[L];if(!p.length)continue;const c=col(L);
+    p.forEach(k=>{const[r,cc]=RC(k);o+=`<rect x="${cc*U+5}" y="${r*U+5}" width="${U-10}" height="${U-10}" rx="18" fill="${c}" opacity=".16" pointer-events="none"/>`});
+    if(p.length>1){const pts=p.map(cen).map(x=>x.join(',')).join(' ');o+=`<polyline points="${pts}" stroke="${c}" stroke-width="52" opacity=".22" pointer-events="none" class="pipe gl${doneNow.has(L)&&!ui.done.has(L)?' flash':''}"/><polyline class="pipe" points="${pts}" stroke="${c}" stroke-width="30" pointer-events="none"/>`}}
+  const open=new Set(openLetters(S));
+  for(const k in S.dots){const d=S.dots[k],[x,y]=cen(k),c=col(d.L),isNew=!ui.seen.has(k);
+    o+=`<g class="dot${isNew?' pop':''}" pointer-events="none">${open.has(d.L)&&S.phase!=='over'?`<circle class="ring" cx="${x}" cy="${y}" r="34" stroke="${c}"/>`:''}<circle cx="${x}" cy="${y}" r="34" fill="${c}"/>${d.by===-1?`<circle cx="${x}" cy="${y}" r="41" fill="none" stroke="#f7ede9" stroke-width="3" opacity=".75"/>`:''}${d.pv?`<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${PC[d.by]}" stroke-width="4" stroke-dasharray="6 6"/>`:''}<text x="${x}" y="${y+2}">${d.L}</text></g>`}
+  staged.forEach(d=>{const[x,y]=cen(d.k),c=col(d.L);o+=`<g class="dot pop staged" pointer-events="none"><circle class="s" cx="${x}" cy="${y}" r="38" fill="none" stroke="${c}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="28" fill="${c}" opacity=".85"/><text x="${x}" y="${y+2}">${d.L}</text></g>`});
+  svg.innerHTML=h+o;
+  if(ui.hover&&canAct()){const r=svg.querySelector(`.cl[data-k="${ui.hover}"]`);if(r)r.classList.add('hv')}
+  ui.seen=new Set(Object.keys(S.dots));ui.done=doneNow;
+  renderSide();
+}
+function demoOverlay(b){
+  // a posed moment of play on the lobby board
+  const t=rt(b),cells=[...t.cells];if(cells.length<12)return'';
+  const pick=[cells[1],cells[Math.floor(cells.length*.45)],cells[Math.floor(cells.length*.2)+2],cells[cells.length-3],cells[Math.floor(cells.length*.7)]];
+  return pick.map((k,i)=>{const[x,y]=cen(k),L=LET[[0,0,1,2,1][i]],c=col(L);return`<g class="dot pop" style="animation-delay:${i*.12}s"><circle cx="${x}" cy="${y}" r="34" fill="${c}"/><text x="${x}" y="${y+2}">${L}</text></g>`}).join('');
+}
+function renderHeader(){
+  const sc=S?S.scores:[0,0],names=S?S.names:(lobby.mode==='local'?lobby.names:['Host','Guest']);
+  const a=S&&S.phase!=='over'?actor():-1;
+  $('score').innerHTML=[0,1].map(i=>`<div class="pl p${i}${a===i?' on':''}"><i style="background:${PC[i]}"></i><span>${esc(names[i]||('Player '+(i+1)))}${net.mode!=='local'&&S&&i===net.me?' (you)':''}</span><b>${sc[i]}</b></div>`).join('');
+  $('btnSound').textContent=sound?'Sound on':'Sound off';
+}
+function renderSide(){
+  const el=$('side');
+  if(!S){el.innerHTML=`<div class="turn"><div class="kicker">Heads-up logic duel</div><h2>Place dots. Bluff the board. Prove it.</h2><p>Set up a match to begin.</p></div><button class="btn devil" id="sOpen">Set up a match</button>`;$('sOpen').onclick=showLobby;return}
+  const a=actor(),me=canAct(),pc=PC[a]||PC[0];let h='';
+  if(S.phase==='place'){
+    const nd=need(S),emp=emptyCells(S,staged).length+staged.length;
+    h+=`<div class="turn" style="--pc:${pc}"><div class="kicker">Round ${S.round} · first to ${TARGET} · move ${S.moveNo+1}</div>${clockHTML('Turn clock')}<h2>${me?(net.mode==='local'?esc(pname(a))+', place '+nd:'Your move: place '+nd):esc(pname(a))+' is placing'}</h2><p>${S.moveNo===0?'The opening move is a single dot.':'Two dots: finish open pairs, start new letters, or both.'}</p>
+    <div class="sockets">${Array.from({length:nd},(_,i)=>staged[i]?`<div class="sock f" style="background:${col(staged[i].L)}">${staged[i].L}</div>`:'<div class="sock"></div>').join('')}</div></div>`;
+    if(me){
+      h+=`<div class="acts"><button class="btn go" id="aConfirm" ${staged.length===nd?'':'disabled'}>Lock in ${nd===1?'dot':'dots'}</button>
+      <button class="btn" id="aUndo" ${staged.length?'':'disabled'}>Undo</button>
+      ${S.moveNo>=1?`<button class="btn devil" id="aCall" ${staged.length?'disabled':''}>Call unsolvable</button>`:''}</div>`;
+      if(emp<nd)h+=`<div class="hint">Not enough free cells to place ${nd}. Call it unsolvable.</div>`;
+      else h+=`<div class="hint">Tap an empty cell to drop a dot. Tap a pending dot to take it back. Lock in before the clock runs out or you lose the round.</div>`;
+      if(S.moveNo>=1)h+=`<div class="hint">Calling unsolvable hands the board to <b style="color:${PC[S.lastPlacer]}">${esc(pname(S.lastPlacer))}</b>, who must finish every open pair and connect them all.</div>`;
+    }
+  }else if(S.phase==='prove'){
+    h+=`<div class="turn" style="--pc:${pc}"><div class="kicker">${esc(pname(S.caller))} called unsolvable</div>${clockHTML('Proof clock')}<h2>${me?(net.mode==='local'?esc(pname(a))+', prove it':'Prove it'):esc(pname(a))+' is proving'}</h2><p>Place a partner for every open letter, then drag from a dot to draw each pipe. Pipes can't cross, and each covers at least 6 cells.</p></div>`;
+    if(me)h+=`<div class="acts"><button class="btn go" id="aSubmit" ${allOK(S)?'':'disabled'}>Submit proof</button><button class="btn" id="aConcede">Can't solve it</button></div><div class="hint">Changed your mind? Tap a partner you placed (dashed ring), or the ↶ on its pair below, to take it back. Nothing is final until you submit.</div>`;
+  }else{
+    h+=`<div class="turn" style="--pc:${PC[S.winner]}"><div class="kicker">Round ${S.round} over · ${S.scores[0]}–${S.scores[1]}</div><h2>${esc(pname(S.winner))} ${S.matchOver?'wins the match':'wins the round'}</h2><p>${reasonText()}</p>${S.matchOver?'':`<div class="clock"><small>${esc(pname(1-S.winner))} picks the order</small><span class="otimer" data-clock>–:––</span></div>`}</div><button class="btn devil" id="aAgain">${S.matchOver?'Match result':'Next round'}</button>`;
+  }
+  const st=pairStatus(S);
+  if(st.length){h+=`<div class="sect"><h3>Pairs</h3><div class="pairs">${st.map(x=>{const showLen=S.phase!=='place';
+    return`<div class="chip${x.n===1?' open':''}${showLen&&x.ok?' ok':''}" style="color:${col(x.L)}"><span class="d" style="background:${col(x.L)}">${x.L}</span><small>${x.n===1?'open':showLen?(x.done?x.len+' cells'+(x.ok?' ✓':' · need 6'):(x.len>1?x.len+'/6':'not drawn')):'paired'}</small>${S.phase==='prove'&&me&&pvKey(x.L)?`<button data-un="${x.L}" title="Take back the ${x.L} partner" aria-label="Take back the ${x.L} partner">↶</button>`:''}</div>`}).join('')}</div></div>`}
+  if(S.log.length)h+=`<div class="sect"><h3>Log</h3><div class="log">${S.log.map(l=>`<div>${l}</div>`).join('')}</div></div>`;
+  el.innerHTML=h;
+  const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  on('aConfirm',()=>{const d=staged;staged=[];tone('place');dispatch({type:'place',dots:d})});
+  on('aUndo',()=>{staged.pop();render()});
+  el.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const k=pvKey(b.dataset.un);if(k)takeBack(k)});
+  on('aCall',()=>confirmBox('Call it unsolvable?',`${esc(pname(S.lastPlacer))} must then finish and connect every pair. If they can, they win the round.`,()=>dispatch({type:'call'})));
+  on('aSubmit',()=>dispatch({type:'submit'}));
+  on('aConcede',()=>confirmBox('Give up the proof?',`${esc(pname(S.caller))} wins the round.`,()=>dispatch({type:'concede'})));
+  on('aAgain',showResult);
+}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const timeLeft=()=>{const d=deadline(S);return d?{...d,left:Math.max(0,(d.end-hostNow())/1000)}:null};
+function clockHTML(label){const d=timeLeft();if(!d)return'';return`<div class="clock"><small>${label}</small><div class="timer${d.left<30?' low':''}" data-clock>${fmt(Math.ceil(d.left))}</div></div><div class="tbar"><i data-bar style="width:${100*d.left/d.secs}%"></i></div>`}
+function tickClocks(){const d=timeLeft();if(!d)return;const txt=fmt(Math.ceil(d.left));document.querySelectorAll('[data-clock]').forEach(t=>{t.textContent=txt;t.classList.toggle('low',d.left<30)});document.querySelectorAll('[data-bar]').forEach(b=>b.style.width=(100*d.left/d.secs)+'%')}
+const pvKey=L=>Object.keys(S.dots).find(k=>S.dots[k].L===L&&S.dots[k].pv);
+function takeBack(k){closePop();if(ui.drag)return;tone('stage');dispatch({type:'punplace',k})}
+function reasonText(){const w=esc(pname(S.winner)),l=esc(pname(1-S.winner));return{proved:`${w} finished the board and connected every pair.`,conceded:`${l} couldn't connect the board, so the call was right.`,timeout:`${l} ran out of time on the proof.`,turntime:`${l} didn't place in time, so the round goes to ${w}.`}[S.reason]||''}
+
+/* ---------- input ---------- */
+function cellAt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();if(!m)return null;const p=pt.matrixTransform(m.inverse());const c=Math.floor(p.x/U),r=Math.floor(p.y/U);const k=K(r,c);return S&&rt(S.board).cells.has(k)?k:null}
+function stepTo(L,k){
+  const t=rt(S.board);let p=(S.paths[L]||[]).slice();if(!p.length)return;
+  const occ=pathOcc(S,L);let guard=0;
+  while(guard++<40){
+    const last=p[p.length-1];if(last===k)break;
+    if(p.length>=2&&p[p.length-2]===k){p.pop();break}
+    const i=p.indexOf(k);if(i>=0){p=p.slice(0,i+1);break}
+    const complete=p.length>1&&S.dots[last]?.L===L;
+    if(complete)break;
+    let next=k;
+    if(!adj(t,last,k)){const[r1,c1]=RC(last),[r2,c2]=RC(k);const dr=Math.sign(r2-r1),dc=Math.sign(c2-c1);const cand=[];if(Math.abs(r2-r1)>=Math.abs(c2-c1)){if(dr)cand.push(K(r1+dr,c1));if(dc)cand.push(K(r1,c1+dc))}else{if(dc)cand.push(K(r1,c1+dc));if(dr)cand.push(K(r1+dr,c1))}next=cand.find(n=>adj(t,last,n)&&!occ[n]&&!p.includes(n)&&(!S.dots[n]||S.dots[n].L===L));if(!next)break}
+    else if(occ[next]||p.includes(next))break;
+    const d=S.dots[next];if(d&&(d.L!==L||next===p[0]))break;
+    p.push(next);if(d)break;
+  }
+  if(p.join()!==(S.paths[L]||[]).join()){S.paths[L]=p;if(S.dots[p[p.length-1]]?.L===L&&p.length>1)tone('path');sendPath(L,false);render()}
+}
+let pathTimer=0;
+function sendPath(L,force){if(net.mode==='local')return;const now=Date.now();if(!force&&now-pathTimer<60)return;pathTimer=now;const a={type:'path',L,p:S.paths[L]||[]};if(net.mode==='host')broadcast();else send({t:'act',a})}
+svg.addEventListener('pointerdown',e=>{
+  if(!S||!canAct())return;const k=cellAt(e);closePop();if(!k)return;ui.downK=k;ui.moved=false;
+  if(S.phase==='prove'){
+    const d=S.dots[k];
+    if(d){if(counts(S)[d.L]===2){S.paths[d.L]=[k];ui.drag=d.L;svg.setPointerCapture(e.pointerId);render()}return}
+    for(const L in S.paths){const i=S.paths[L].indexOf(k);if(i>0){S.paths[L]=S.paths[L].slice(0,i+1);ui.drag=L;svg.setPointerCapture(e.pointerId);render();return}}
+  }
+});
+svg.addEventListener('pointermove',e=>{
+  if(!S)return;const k=cellAt(e);
+  if(ui.drag){if(k){if(k!==ui.downK)ui.moved=true;stepTo(ui.drag,k)}return}
+  if(k!==ui.hover){ui.hover=k;svg.querySelectorAll('.cl.hv').forEach(r=>r.classList.remove('hv'));if(k&&canAct()){const r=svg.querySelector(`.cl[data-k="${k}"]`);if(r)r.classList.add('hv')}}
+});
+function endDrag(){
+  if(!ui.drag)return;const L=ui.drag;ui.drag=null;const p=S.paths[L]||[];
+  if(net.mode==='local'){const n=apply(S,{type:'path',L,p:p.length>1?p:[]},S.prover);if(n){S=n}else{delete S.paths[L]}render()}
+  else{if(p.length<=1)delete S.paths[L];if(net.mode==='host'){const n=apply(S,{type:'path',L,p:p.length>1?p:[]},net.me);if(n)S=n;broadcast()}else send({t:'act',a:{type:'path',L,p:p.length>1?p:[]}});render()}
+}
+svg.addEventListener('pointerup',e=>{
+  if(ui.drag){const tapK=ui.moved?null:ui.downK;endDrag();if(tapK&&S.phase==='prove'&&S.dots[tapK]?.pv&&canAct())pvPop(e,tapK);return}
+  if(!S||!canAct())return;const k=cellAt(e);if(!k||k!==ui.downK)return;
+  if(S.phase==='place'){
+    const si=staged.findIndex(d=>d.k===k);if(si>=0){staged.splice(si,1);render();return}
+    if(S.dots[k])return;
+    if(staged.length>=need(S)){toast('Lock in or undo first');tone('err');return}
+    const open=openLetters(S,staged),nl=nextLetter();
+    if(!nl&&!open.length)return;
+    if(!open.length){stage(k,nl);return}
+    openPop(e,k,open,nl);
+  }else if(S.phase==='prove'){
+    if(S.dots[k]||pathOcc(S)[k])return;const open=openLetters(S);if(!open.length)return;
+    openPop(e,k,open,null);
+  }
+});
+svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('pointerleave',()=>{ui.hover=null;svg.querySelectorAll('.cl.hv').forEach(r=>r.classList.remove('hv'))});
+function nextLetter(){const n=counts(S,staged);return[...LET].find(L=>!n[L])}
+function stage(k,L){staged.push({k,L});tone('stage');render()}
+function openPop(e,k,open,nl){
+  closePop();const d=document.createElement('div');d.className='pop';
+  d.innerHTML=(S.phase==='prove'?'<div class="ptl">Place partner · you can take it back until you submit</div>':'')+open.map(L=>`<button data-l="${L}"><span class="d" style="background:${col(L)}">${L}</span>Pair ${L}</button>`).join('')+(nl?`<button data-l="${nl}"><span class="d" style="background:${col(nl)}">${nl}</span>New ${nl}</button>`:'');
+  placePop(d,e);
+  d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const L=b.dataset.l;closePop();if(S.phase==='place')stage(k,L);else{tone('place');dispatch({type:'pplace',k,L})}};
+  ui.pop=d;
+}
+function placePop(d,e){document.body.appendChild(d);const w=d.offsetWidth,h=d.offsetHeight;d.style.left=Math.min(window.innerWidth-w-10,Math.max(10,e.clientX-w/2))+'px';d.style.top=Math.max(10,e.clientY-h-18)+'px'}
+function pvPop(e,k){
+  closePop();const L=S.dots[k].L,d=document.createElement('div');d.className='pop';
+  d.innerHTML=`<div class="ptl">You placed this ${L} during the proof</div><button data-act="un"><span class="d" style="background:${col(L)}">↶</span>Take back ${L}</button>`;
+  placePop(d,e);d.onclick=ev=>{if(ev.target.closest('button'))takeBack(k)};ui.pop=d;
+}
+function closePop(){if(ui.pop){ui.pop.remove();ui.pop=null}}
+document.addEventListener('pointerdown',e=>{if(ui.pop&&!ui.pop.contains(e.target)&&e.target!==svg&&!svg.contains(e.target))closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop()}});
+
+/* ---------- overlays ---------- */
+const layer=$('layer');
+function closeLayer(){layer.innerHTML=''}
+function overlay(html,cls='',key=''){
+  const ex=layer.firstElementChild;
+  if(key&&ex&&ex.dataset.key===key){const st=ex.scrollTop,card=ex.querySelector('.card');card.className='card '+cls;card.innerHTML=html;ex.scrollTop=st;return ex}
+  layer.innerHTML=`<div class="ov" data-key="${key}"><div class="card ${cls}">${html}</div></div>`;return layer.firstElementChild}
+function confirmBox(title,msg,ok){const o=overlay(`<h2>${title}</h2><p>${msg}</p><div class="foot"><button class="btn" id="cNo">Cancel</button><button class="btn devil" id="cYes">Yes</button></div>`);o.querySelector('#cNo').onclick=closeLayer;o.querySelector('#cYes').onclick=()=>{closeLayer();ok()};o.onclick=e=>{if(e.target===o)closeLayer()}}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function stamp(){const d=document.createElement('div');d.id='stamp';d.innerHTML=`<div>UNSOLVABLE?<small>${esc(pname(S.prover))}, prove it</small></div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
+function lobbyBoard(){return randomBoard(lobby.seed)}
+function seedSVG(b){return(b.seeds||[]).map(d=>{const[x,y]=cen(d.k);return`<circle cx="${x}" cy="${y}" r="34" fill="${col(d.L)}"/><text x="${x}" y="${y+2}" style="font:700 40px Unbounded,sans-serif;fill:#14060a;text-anchor:middle;dominant-baseline:central">${d.L}</text>`}).join('')}
+function miniBoard(b,seeds){const{h,R,C}=boardSVG(b,true);const m=Math.max(R,C)*U;return`<svg viewBox="${-(m-C*U)/2-10} ${-(m-R*U)/2-10} ${m+20} ${m+20}">${h}${seeds?seedSVG(b):''}</svg>`}
+function showLobby(){
+  const L=lobby;
+  if(layer.firstElementChild?.dataset.key==='lobby')readLobby(layer.firstElementChild);
+  const m=L.mode;
+  let body=`<h1>Devil's Flow</h1><p>A heads-up duel on a Flow board. Players take turns dropping lettered dots until one of you calls the board unsolvable. Then the last player to move has to finish every pair and connect them all.</p>
+  <div class="modes">${[['local','Same screen','Two players, one device'],['host','Host online','Get a room code to share'],['join','Join online','Enter a friend’s code']].map(([k,t,s])=>`<button class="mode${m===k?' sel':''}" data-m="${k}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>`;
+  if(m==='join'){
+    body+=`<div class="fields"><label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Player 2"></label><label class="f">Room code<input id="fCode" maxlength="6" value="${esc(L.join)}" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.1em"></label></div>
+    <div class="status${net.connected?' ok':''}" id="jStat">${net.mode==='guest'?(net.connected?'<i></i>Connected. Waiting for the host to start':'<i></i>Connecting…'):''}</div>
+    <div class="foot"><button class="btn devil" id="lGo" ${!ONLINE?'disabled':''}>Join room</button></div>${!ONLINE?'<p class="hint">Online play needs the hosted version of the game. It isn’t available in this preview.</p>':''}`;
+  }else{
+    body+=`<h2>Match</h2><p>First to ${TARGET} wins (best of five). Every round deals a random board, and house X / Y dots may or may not appear. The loser of each round sees the next board and has ${ORDER_SECS/60} minutes to pick who goes first. Each placing turn has a ${TURN_SECS/60}-minute clock: miss it and you lose the round.</p>
+    <div class="fields">${m==='local'?`<label class="f">Player 1<input id="fN0" maxlength="16" value="${esc(L.names[0])}" placeholder="Player 1"></label><label class="f">Player 2<input id="fN1" maxlength="16" value="${esc(L.names[1])}" placeholder="Player 2"></label>`:`<label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Player 1"></label>`}
+    <label class="f">Round 1 opener<select id="fF">${[['0',m==='local'?'Player 1':'Me'],['1',m==='local'?'Player 2':'Opponent'],['r','Coin toss']].map(([v,t])=>`<option value="${v}"${L.first===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="f">Proof timer<select id="fT">${[[0,'No limit'],[120,'2 minutes'],[180,'3 minutes'],[300,'5 minutes'],[600,'10 minutes']].map(([v,t])=>`<option value="${v}"${L.secs==v?' selected':''}>${t}</option>`).join('')}</select></label></div>`;
+    if(m==='host'){
+      if(!ONLINE)body+=`<p class="hint">Online play needs the hosted version of the game. It isn’t available in this preview.</p>`;
+      else if(net.mode==='host'&&net.code)body+=`<p>Share this code, or the link, with your opponent.</p><div class="code">${net.code}</div><div class="foot" style="justify-content:flex-start;margin-bottom:12px"><button class="btn" id="lCopy">Copy invite link</button></div><div class="status${net.connected?' ok':''}"><i></i>${net.connected?esc(net.guestName||'Opponent')+' joined':'Waiting for your opponent…'}</div>`;
+    }
+    body+=`<div class="foot" style="margin-top:16px">${S?'<button class="btn" id="lClose">Back to game</button>':''}${m==='host'?(net.mode==='host'&&net.code?`<button class="btn devil" id="lGo" ${net.connected?'':'disabled'}>Start match</button>`:`<button class="btn devil" id="lHost" ${!ONLINE?'disabled':''}>Create room</button>`):'<button class="btn devil" id="lGo">Start match</button>'}</div>`;
+  }
+  const o=overlay(body,'','lobby');
+  const read=()=>readLobby(o);
+  o.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{read();L.mode=b.dataset.m;showLobby()});
+  const q=id=>o.querySelector('#'+id);
+  if(q('lClose'))q('lClose').onclick=closeLayer;
+  if(q('lCopy'))q('lCopy').onclick=()=>{const u=location.origin+location.pathname+'?room='+net.code;navigator.clipboard?.writeText(u).then(()=>toast('Invite link copied'),()=>toast(u))};
+  if(q('lHost'))q('lHost').onclick=()=>{read();hostRoom()};
+  if(q('lGo'))q('lGo').onclick=()=>{read();
+    if(L.mode==='join'){if(!L.join)return toast('Enter a room code');joinRoom(L.join);return}
+    const names=L.mode==='local'?[L.names[0]||'Player 1',L.names[1]||'Player 2']:[L.myName||'Host',net.guestName||'Guest'];
+    if(L.mode==='local')teardown();
+    const deck=makeDeck(1+Math.floor(Math.random()*1e6)),starter=L.first==='r'?(Math.random()<.5?0:1):+L.first;
+    staged=[];ui.seen=new Set();S=fresh(deck[0],names,L.secs,{deck},[0,0],starter);if(L.first==='r')setTimeout(()=>toast('Coin toss: '+pname(starter)+' opens'),1300);ui.prevPhase=null;closeLayer();if(net.mode==='host')broadcast();afterChange();
+  };
+  if(!S)render();
+}
+function readLobby(o){const L=lobby,v=id=>o.querySelector('#'+id)?.value;if(v('fN0')!==undefined)L.names[0]=v('fN0').trim();if(v('fN1')!==undefined)L.names[1]=v('fN1').trim();if(v('fMy')!==undefined)L.myName=v('fMy').trim();if(v('fT')!==undefined)L.secs=+v('fT');if(v('fF')!==undefined)L.first=v('fF');if(v('fCode')!==undefined)L.join=v('fCode').trim().toUpperCase()}
+function showResult(){
+  if(!S||S.phase!=='over')return;
+  const w=S.winner,l=1-w,score=`<p style="font:700 20px Unbounded,sans-serif;color:var(--ink)">${esc(pname(0))} ${S.scores[0]} – ${S.scores[1]} ${esc(pname(1))}</p>`;
+  const iChoose=net.mode==='local'||net.me===l;
+  let h;
+  if(S.matchOver){
+    h=`<div class="kicker" style="color:${PC[w]}">First to ${TARGET} · ${S.round} rounds</div><h1 style="--wc:${PC[w]}">${esc(pname(w))} wins the match</h1><p>${reasonText()}</p>${score}<div class="foot"><button class="btn" id="rView">View board</button>${net.mode!=='guest'?'<button class="btn devil" id="rNew">New match</button>':''}</div>`;
+  }else{
+    const nb=S.nextBoard;
+    h=`<div class="kicker" style="color:${PC[w]}">Round ${S.round} · first to ${TARGET}</div><h1 style="--wc:${PC[w]}">${esc(pname(w))} takes the round</h1><p>${reasonText()}</p>${score}
+    <div class="nextb"><div class="nbp">${miniBoard(nb,true)}</div><div><h2>Round ${S.round+1}: ${esc(nb.name)}</h2><p>${esc(nb.sub)}. ${nb.seeds?.length?'Starts with house X / Y dots in place.':'No house dots this round.'}</p>
+    ${iChoose?`<p><b style="color:${PC[l]}">${esc(pname(l))}</b>, you lost the round, so you choose the order.</p><div class="row2"><button class="btn devil" id="rFirst">Go first</button><button class="btn" id="rSecond">Go second</button></div>`:`<p class="hint">${esc(pname(l))} is choosing whether to go first or second.</p>`}
+    <div class="clock"><small>Random pick in</small><span class="otimer" data-clock>${fmt(Math.ceil(timeLeft()?.left??ORDER_SECS))}</span></div></div></div>
+    <div class="foot" style="margin-top:14px"><button class="btn" id="rView">View last board</button></div>`;
+  }
+  const o=overlay(h,'win');const q=id=>o.querySelector('#'+id);
+  q('rView').onclick=closeLayer;
+  if(q('rNew'))q('rNew').onclick=showLobby;
+  const go=first=>{staged=[];ui.seen=new Set();dispatch({type:'order',first})};
+  if(q('rFirst')){q('rFirst').onclick=()=>go(true);q('rSecond').onclick=()=>go(false)}
+  if(S.reason==='proved'||net.mode==='local'||w===net.me){confetti(PC[w]);tone('win')}
+}
+function rulesBox(){const o=overlay(`<div class="rules"><h1>How to play</h1><ol>
+<li>Player 1 opens with <b>one</b> dot. <span>Every dot carries a letter: A, B, C…</span></li>
+<li>From then on, each turn places <b>two</b> dots. <span>Each one either completes an open pair (the second A) or starts a new letter.</span></li>
+<li>On your turn, instead of placing, you can <b>call unsolvable</b>. <span>You think the board can no longer be connected.</span></li>
+<li>The player who placed last must then <b>prove it</b>. <span>They place the partner for every open letter, then draw a pipe joining each pair.</span></li>
+<li>Pipes move up, down, left and right, never cross or share a cell, never pass through holes or walls. <span>The board doesn't need to be full.</span></li>
+<li>Every pipe must cover <b>at least 6 cells</b>, counting both dots. <span>A pair sitting side by side has to take the long way around.</span></li>
+<li>Locked-in dots are final. <span>During a proof, the prover can take back the partners they placed while working it out, until they submit.</span></li>
+<li>Each placing turn has a <b>${TURN_SECS/60}-minute clock</b>. <span>If you haven't locked in your dots (or called unsolvable) when it runs out, you lose the round.</span></li>
+<li>Proof works: the prover wins the round. Proof fails, times out, or they give up: the caller wins.</li>
+<li>Matches are <b>first to ${TARGET}</b> (best of five), and every board is dealt at random. <span>After each round the loser sees the next board and has ${ORDER_SECS/60} minutes to pick whether to go first or second, or it is drawn at random.</span></li>
+<li>Some boards start with house dots, <b>X</b> and <b>Y</b>, placed at random. <span>They belong to nobody; either player can finish an open one, and they must be connected in a proof like any other pair.</span></li></ol>
+<div class="foot"><button class="btn devil" id="rOk">Got it</button></div></div>`);o.querySelector('#rOk').onclick=()=>{closeLayer();if(!S)showLobby()};o.onclick=e=>{if(e.target===o){closeLayer();if(!S)showLobby()}}}
+function confetti(c1){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('confetti');cv.hidden=false;const x=cv.getContext('2d'),dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;x.scale(dpr,dpr);
+  const cols=[c1,'#fff',...PAL.slice(0,6)];const P=Array.from({length:160},()=>({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:Math.random()*6+3,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,s:Math.random()<.5}));
+  let t=0;const step=()=>{x.clearRect(0,0,innerWidth,innerHeight);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=.15;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;if(p.s)x.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{x.beginPath();x.arc(0,0,p.r/1.4,0,7);x.fill()}x.restore()});if(++t<170)requestAnimationFrame(step);else cv.hidden=true};step();
+}
+
+/* ---------- networking (PeerJS, free public broker) ---------- */
+const PREFIX='devilsflow-v1-',PEER_OPTS=window.DF_PEER||{};
+const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+function teardown(){try{net.conn?.close();net.peer?.destroy()}catch(e){}Object.assign(net,{mode:'local',me:0,peer:null,conn:null,code:'',offset:0,connected:false,guestName:''})}
+function hostRoom(){
+  teardown();net.mode='host';net.me=0;net.code=newCode();
+  const p=new Peer(PREFIX+net.code,PEER_OPTS);net.peer=p;
+  p.on('open',()=>showLobby());
+  p.on('error',err=>{if(err.type==='unavailable-id'){hostRoom();return}toast('Connection problem: '+err.type);});
+  p.on('connection',c=>{
+    if(net.conn&&net.conn.open&&net.conn!==c){try{net.conn.close()}catch(e){}}
+    net.conn=c;
+    c.on('open',()=>{net.connected=true;if(S)broadcast();});
+    c.on('data',m=>{
+      if(m?.t==='hello'){net.guestName=String(m.name||'Guest').slice(0,16);if(S){S.names[1]=net.guestName;broadcast();render()}else showLobby();toast(net.guestName+' joined')}
+      else if(m?.t==='act'&&S){const n=apply(S,m.a,1);if(n){S=n;broadcast();afterChange()}else broadcast()}
+    });
+    c.on('close',()=>{net.connected=false;toast('Opponent disconnected. They can rejoin with the same code.');if(!S&&layer.innerHTML)showLobby()});
+  });
+}
+function joinRoom(code){
+  teardown();net.mode='guest';net.me=1;net.code=code;
+  const p=new Peer(PEER_OPTS);net.peer=p;showLobby();
+  p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true,serialization:'json'});net.conn=c;
+    c.on('open',()=>{net.connected=true;c.send({t:'hello',name:lobby.myName||'Guest'});if(!S)showLobby()});
+    c.on('data',m=>{if(m?.t==='state'){net.offset=m.now-Date.now();const first=!S;const prevPhase=S?.phase;const keep=ui.drag&&S?S.paths[ui.drag]:null;S=m.s;if(keep&&S.phase==='prove')S.paths[ui.drag]=keep;if(first){ui.prevPhase=S.phase;closeLayer();render()}else{ui.prevPhase=prevPhase;if(S.phase==='place'&&prevPhase==='over'){staged=[];}afterChange()}}});
+    c.on('close',()=>{net.connected=false;toast('Lost connection to the host')});
+  });
+  p.on('error',err=>{toast(err.type==='peer-unavailable'?'No room with that code':'Connection problem: '+err.type);net.connected=false;showLobby()});
+}
+
+/* ---------- timers, chrome ---------- */
+setInterval(()=>{
+  const d=timeLeft();if(!d)return;tickClocks();
+  if(d.left<=0&&net.mode!=='guest'){if(d.kind==='turn')staged=[];commit(apply(S,{type:'timeout'},0))}
+},250);
+$('btnRules').onclick=rulesBox;
+$('btnMenu').onclick=showLobby;
+$('btnSound').onclick=()=>{sound=!sound;try{localStorage.setItem('df-sound',sound?'1':'0')}catch(e){}renderHeader();if(sound)tone('place')};
+window.claude?.hot?.snapshot?.(()=>net.mode==='local'?{S,lobby}:{});
+function start(d){
+  if(d&&d.S){S=d.S;lobby=Object.assign(lobby,d.lobby||{});ui.prevPhase=S.phase;ui.seen=new Set(Object.keys(S.dots));render();return}
+  const room=new URLSearchParams(location.search).get('room');
+  if(room){lobby.mode='join';lobby.join=room.toUpperCase()}
+  render();showLobby();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
