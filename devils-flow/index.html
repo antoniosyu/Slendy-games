@@ -143,7 +143,7 @@ input:focus,select:focus{outline:2px solid var(--red);outline-offset:1px}
 #confetti{position:fixed;inset:0;z-index:45;pointer-events:none;width:100%;height:100%}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700;animation:pin .2s}
 @media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}.side{border-left:none;border-top:1px solid var(--line);overflow:visible}.stage{padding:14px 12px 6px}#board{max-height:62svh}.app{height:auto;min-height:100%}html,body{height:auto}}
-@media(max-width:640px){main{overflow:visible}.modes{grid-template-columns:1fr}.logo{font-size:18px}.score{margin-left:0;width:100%}.pl{flex:1;justify-content:center}header{gap:8px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}.hb{padding:5px 10px;font-size:13px}#board{max-height:50svh}.side{padding:14px 14px 0;gap:12px}.side .acts{position:sticky;bottom:0;z-index:5;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(11,6,8,0),var(--bg) 22%);grid-auto-flow:column;grid-auto-columns:1fr}.side .acts .btn{padding:12px 6px;font-size:14px;line-height:1.15;min-height:48px}.side .acts .go{grid-column:span 2}.side>:last-child{margin-bottom:18px}}
+@media(max-width:640px){main{overflow:visible}.modes{grid-template-columns:1fr}.logo{font-size:18px}.score{margin-left:0;width:100%}.pl{flex:1;justify-content:center}header{gap:8px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}.hb{padding:5px 10px;font-size:13px}#board{max-height:50svh}.side{padding:14px 14px 0;gap:12px}.side .acts{position:sticky;bottom:0;z-index:5;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(11,6,8,0),var(--bg) 22%);display:flex;gap:8px}.side .acts .btn{flex:1 1 0;min-width:0;padding:10px 6px;font-size:14px;line-height:1.15;min-height:50px;white-space:normal;overflow-wrap:anywhere;hyphens:auto}.side .acts .go{flex-grow:1.4}.side .acts .devil{flex-grow:1.5;font-size:13px;font-family:inherit;font-weight:800}.side>:last-child{margin-bottom:18px}}
 .stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 50% at 20% 30%,#ff3b5c22,transparent 70%),radial-gradient(35% 45% at 80% 70%,#5ec8ff18,transparent 70%);background-size:200% 200%;animation:drift 18s ease-in-out infinite alternate}
 @keyframes drift{0%{background-position:0% 0%,100% 100%}100%{background-position:60% 40%,30% 60%}}
 .gl.flash{animation:flash .7s ease-out}
@@ -363,7 +363,7 @@ function afterChange(){
   if(ui.prevPhase==='place'&&S.phase==='prove'){stamp();tone('call')}
   if(S.phase==='over'&&ui.prevPhase!=='over')setTimeout(showResult,ui.prevPhase==='prove'?300:0);
   if(S.phase==='place'&&ui.prevPhase==='over')closeLayer();
-  ui.prevPhase=S.phase;render();
+  ui.prevPhase=S.phase;render();if(net.mode==='host')saveSess();
 }
 function broadcast(){if(net.conn?.open)net.conn.send({t:'state',s:S,now:Date.now()})}
 function send(m){if(net.conn?.open)net.conn.send(m);else toast('Not connected to the host')}
@@ -628,35 +628,66 @@ function confetti(c1){
 }
 
 /* ---------- networking (PeerJS, free public broker) ---------- */
-const PREFIX='devilsflow-v1-',PEER_OPTS=window.DF_PEER||{};
+/* Rooms survive backgrounding: the broker link auto-reconnects with the same room code,
+   the guest auto-rejoins, and the match is kept in sessionStorage so a reloaded tab resumes. */
+const PREFIX='devilsflow-v1-',PEER_OPTS=window.DF_PEER||{},SKEY='df-session';
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
-function teardown(){try{net.conn?.close();net.peer?.destroy()}catch(e){}Object.assign(net,{mode:'local',me:0,peer:null,conn:null,code:'',offset:0,connected:false,guestName:''})}
-function hostRoom(){
-  teardown();net.mode='host';net.me=0;net.code=newCode();
+const NR={timer:0,tries:0,cto:0,lost:false};
+function saveSess(){try{if(net.mode==='local'||!net.code){sessionStorage.removeItem(SKEY);return}sessionStorage.setItem(SKEY,JSON.stringify({mode:net.mode,code:net.code,guestName:net.guestName,S:net.mode==='host'?S:null,lobby:{myName:lobby.myName,secs:lobby.secs,first:lobby.first}}))}catch(e){}}
+function loadSess(){try{return JSON.parse(sessionStorage.getItem(SKEY)||'null')}catch(e){return null}}
+function retry(fn){clearTimeout(NR.timer);const d=Math.min(800*2**NR.tries,8000);NR.tries++;NR.timer=setTimeout(fn,d)}
+function lostLink(){if(!NR.lost){NR.lost=true;toast('Connection dropped. Reconnecting…')}}
+function backOnline(){NR.tries=0;if(NR.lost){NR.lost=false;toast('Reconnected')}}
+function teardown(){clearTimeout(NR.timer);clearTimeout(NR.cto);NR.tries=0;NR.lost=false;const p=net.peer,c=net.conn;Object.assign(net,{mode:'local',me:0,peer:null,conn:null,code:'',offset:0,connected:false,guestName:'',fresh:false,ever:false});try{c?.close();p?.destroy()}catch(e){}saveSess()}
+function hostRoom(code){teardown();net.mode='host';net.me=0;net.code=code||newCode();net.fresh=!code;saveSess();hostPeer()}
+function hostPeer(){
+  if(net.mode!=='host')return;
+  const old=net.peer;net.peer=null;try{old?.destroy()}catch(e){}
   const p=new Peer(PREFIX+net.code,PEER_OPTS);net.peer=p;
-  p.on('open',()=>showLobby());
-  p.on('error',err=>{if(err.type==='unavailable-id'){hostRoom();return}toast('Connection problem: '+err.type);});
+  p.on('open',()=>{if(net.peer!==p)return;net.fresh=false;saveSess();backOnline();if(!S)showLobby();else render()});
+  p.on('disconnected',()=>{if(net.peer!==p||p.destroyed)return;lostLink();retry(hostLink)});
+  p.on('error',err=>{if(net.peer!==p)return;
+    if(err.type==='unavailable-id'){if(net.fresh){net.code=newCode();hostPeer()}else{lostLink();retry(hostPeer)}return}  // the broker still holds our code from before the drop: wait, then claim it again
+    if(['network','server-error','socket-error','socket-closed','disconnected'].includes(err.type)){lostLink();retry(hostLink);return}
+    toast('Connection problem: '+err.type)});
   p.on('connection',c=>{
-    if(net.conn&&net.conn.open&&net.conn!==c){try{net.conn.close()}catch(e){}}
-    net.conn=c;
-    c.on('open',()=>{net.connected=true;if(S)broadcast();});
-    c.on('data',m=>{
-      if(m?.t==='hello'){net.guestName=String(m.name||'Guest').slice(0,16);if(S){S.names[1]=net.guestName;broadcast();render()}else showLobby();toast(net.guestName+' joined')}
+    if(net.peer!==p)return;
+    const prev=net.conn;net.conn=c;if(prev&&prev!==c){try{prev.close()}catch(e){}}
+    c.on('open',()=>{if(net.conn!==c)return;net.connected=true;if(S)broadcast();});
+    c.on('data',m=>{if(net.conn!==c)return;
+      if(m?.t==='hello'){const back=net.ever;net.ever=true;net.guestName=String(m.name||'Guest').slice(0,16);saveSess();if(S){S.names[1]=net.guestName;broadcast();render()}else showLobby();toast(net.guestName+(back?' reconnected':' joined'))}
       else if(m?.t==='act'&&S){const n=apply(S,m.a,1);if(n){S=n;broadcast();afterChange()}else broadcast()}
     });
-    c.on('close',()=>{net.connected=false;toast('Opponent disconnected. They can rejoin with the same code.');if(!S&&layer.innerHTML)showLobby()});
+    c.on('close',()=>{if(net.conn!==c)return;net.connected=false;toast('Opponent disconnected. Waiting for them to come back…');if(!S&&layer.innerHTML)showLobby()});
   });
 }
-function joinRoom(code){
-  teardown();net.mode='guest';net.me=1;net.code=code;
-  const p=new Peer(PEER_OPTS);net.peer=p;showLobby();
-  p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true,serialization:'json'});net.conn=c;
-    c.on('open',()=>{net.connected=true;c.send({t:'hello',name:lobby.myName||'Guest'});if(!S)showLobby()});
-    c.on('data',m=>{if(m?.t==='state'){net.offset=m.now-Date.now();const first=!S;const prevPhase=S?.phase;const keep=ui.drag&&S?S.paths[ui.drag]:null;S=m.s;if(keep&&S.phase==='prove')S.paths[ui.drag]=keep;if(first){ui.prevPhase=S.phase;closeLayer();render()}else{ui.prevPhase=prevPhase;if(S.phase==='place'&&prevPhase==='over'){staged=[];}afterChange()}}});
-    c.on('close',()=>{net.connected=false;toast('Lost connection to the host')});
-  });
-  p.on('error',err=>{toast(err.type==='peer-unavailable'?'No room with that code':'Connection problem: '+err.type);net.connected=false;showLobby()});
+function hostLink(){const p=net.peer;if(net.mode!=='host')return;if(!p||p.destroyed)hostPeer();else if(p.disconnected)p.reconnect()}
+function joinRoom(code){teardown();net.mode='guest';net.me=1;net.code=code;saveSess();guestLink();if(!S)showLobby()}
+function guestLink(){
+  if(net.mode!=='guest')return;let p=net.peer;
+  if(p&&!p.destroyed&&p.disconnected){p.reconnect();return}
+  if(p&&!p.destroyed&&p.open){guestConnect(p);return}
+  if(p&&!p.destroyed)return; // still opening
+  p=new Peer(PEER_OPTS);net.peer=p;
+  p.on('open',()=>{if(net.peer===p)guestConnect(p)});
+  p.on('disconnected',()=>{if(net.peer!==p||p.destroyed)return;if(net.ever)lostLink();retry(guestLink)});
+  p.on('error',err=>{if(net.peer!==p)return;
+    if(err.type==='peer-unavailable'){if(!net.ever){toast('No room with that code');net.connected=false;showLobby();return}lostLink();retry(guestLink);return}  // host is reconnecting
+    if(['network','server-error','socket-error','socket-closed','disconnected'].includes(err.type)){if(net.ever)lostLink();retry(()=>{if(p.destroyed)net.peer=null;guestLink()});return}
+    toast('Connection problem: '+err.type)});
 }
+function guestConnect(p){
+  if(net.conn?.open&&net.connected)return;
+  const old=net.conn;net.conn=null;try{old?.close()}catch(e){}
+  const c=p.connect(PREFIX+net.code,{reliable:true,serialization:'json'});net.conn=c;
+  clearTimeout(NR.cto);NR.cto=setTimeout(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close()}catch(e){}retry(guestLink)}},10000);
+  c.on('open',()=>{if(net.conn!==c)return;clearTimeout(NR.cto);net.connected=true;net.ever=true;backOnline();c.send({t:'hello',name:lobby.myName||'Guest'});if(!S)showLobby()});
+  c.on('data',m=>{if(net.conn!==c)return;if(m?.t==='state'){net.offset=m.now-Date.now();const first=!S;const prevPhase=S?.phase;const keep=ui.drag&&S?S.paths[ui.drag]:null;S=m.s;if(keep&&S.phase==='prove')S.paths[ui.drag]=keep;if(first){ui.prevPhase=S.phase;closeLayer();render()}else{ui.prevPhase=prevPhase;if(S.phase==='place'&&prevPhase==='over'){staged=[];}afterChange()}}});
+  c.on('close',()=>{if(net.conn!==c)return;net.conn=null;net.connected=false;lostLink();retry(guestLink)});
+}
+function wake(){if(net.mode==='host'){NR.tries=0;hostLink()}else if(net.mode==='guest'&&!(net.conn?.open&&net.connected)){NR.tries=0;guestLink()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();else saveSess()});
+addEventListener('pagehide',saveSess);addEventListener('online',wake);addEventListener('focus',wake);
 
 /* ---------- timers, chrome ---------- */
 setInterval(()=>{
@@ -669,8 +700,13 @@ $('btnSound').onclick=()=>{sound=!sound;try{localStorage.setItem('df-sound',soun
 window.claude?.hot?.snapshot?.(()=>net.mode==='local'?{S,lobby}:{});
 function start(d){
   if(d&&d.S){S=d.S;lobby=Object.assign(lobby,d.lobby||{});ui.prevPhase=S.phase;ui.seen=new Set(Object.keys(S.dots));render();return}
-  const room=new URLSearchParams(location.search).get('room');
-  if(room){lobby.mode='join';lobby.join=room.toUpperCase()}
+  const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase(),ss=loadSess();
+  if(ss&&ss.code&&(!room||room===ss.code)){ // resume a room this tab was in before it was reloaded or discarded
+    Object.assign(lobby,ss.lobby||{});
+    if(ss.mode==='host'){lobby.mode='host';S=ss.S||null;if(S){ui.prevPhase=S.phase;ui.prevTurn=S.phase==='place'?S.turn:null;ui.seen=new Set(Object.keys(S.dots))}hostRoom(ss.code);net.guestName=ss.guestName||'';net.ever=!!ss.guestName;render();if(!S)showLobby();toast('Reopening room '+ss.code+'…');return}
+    if(ss.mode==='guest'){lobby.mode='join';lobby.join=ss.code;render();joinRoom(ss.code);net.ever=true;return}
+  }
+  if(room){lobby.mode='join';lobby.join=room}
   render();showLobby();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
