@@ -254,6 +254,12 @@ function evalHand(cards){
 }
 function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0}
 function bestPick(grid,house){let best=null;for(let i=0;i<16;i++)for(let j=i+1;j<16;j++){const h=evalHand([grid[i],grid[j],...house]);if(!best||cmp(h.score,best.hand.score)>0)best={pick:[i,j],hand:h}}return best}
+/* A purely random deal makes a straight or flush possible only about 1 time in 6, so memorising pairs is
+   nearly always enough. On a quarter of the deals, reshuffle (up to 6 times) looking for a deal where some two
+   grid cards plus the house make a straight or flush. That lifts it to roughly 1 in 3: still not every round. */
+const SF_BOOST=.25,SF_TRIES=6;
+function sfReachable(d){const g=d.slice(0,16),h=d.slice(16,19);for(let i=0;i<16;i++)for(let j=i+1;j<16;j++){const c=evalHand([g[i],g[j],...h]).score[0];if(c===4||c===5||c===8)return true}return false}
+function dealCards(){let d=shuffled();if(Math.random()<SF_BOOST)for(let t=0;t<SF_TRIES&&!sfReachable(d);t++)d=shuffled();return d}
 function shuffled(){const d=[];for(const r of RANKS)for(const s of SUITS)d.push(r+s);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 
 /* ---------- state & rules (host-authoritative pure reducer, 2 to 8 players) ----------
@@ -263,7 +269,7 @@ function newMatch(names,kinds,o){const n=names.length;return deal({v:2,n,names,k
 const isFFA=s=>s.n>2;
 const humans=s=>seats(s).filter(i=>s.kinds[i]==='human');
 function deal(s){
-  const d=shuffled(),replay=!!s.result?.replay;
+  const d=dealCards(),replay=!!s.result?.replay;
   Object.assign(s,{grid:d.slice(0,16),house:d.slice(16,19),hand:s.hand+1,round:replay?s.round:s.round+1,replaying:replay,phase:'memo',memoStart:Date.now()+COUNTDOWN,memoDone:fill(s.n,false),pickStart:fill(s.n,null),picks:fill(s.n,null),ready:fill(s.n,false),result:null});
   const h=humans(s);s.order=h.map((_,j)=>h[(j+s.hand-1)%h.length]); // same screen: who picks first rotates every hand
   seats(s).forEach(i=>{if(s.kinds[i]==='bot')s.memoDone[i]=true});

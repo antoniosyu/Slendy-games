@@ -21,6 +21,7 @@ Memory poker for 2 to 8 players. Working title.
 ## Defaults (changeable in the lobby)
 
 - Memorise 20 seconds (10 / 15 / 30). When every player taps "I've got it", the cards flip early.
+- Deals lean slightly toward straights and flushes: a purely random deal makes one reachable about 16% of the time; Mind Hold'em reshuffles a quarter of deals looking for one, which lifts it to about 31%.
 - Pick clock 30 seconds (15 / 45 / 60). Two cards chosen but not locked lock in at the buzzer; nothing chosen is a fold.
 
 ## Tech
