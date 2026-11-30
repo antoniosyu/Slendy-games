@@ -1,6 +1,6 @@
 # Mind Hold'em
 
-Memory poker for 2 to 6 players. Working title.
+Memory poker for 2 to 8 players. Working title.
 
 1. Everyone sees the same 4×4 grid of 16 cards for 20 seconds.
 2. The cards flip face down (labelled A to P) and three house cards are dealt face up from the rest of the deck.
@@ -10,13 +10,13 @@ Memory poker for 2 to 6 players. Working title.
 ## Formats
 
 - **Heads-up** (2 players): first to 5 round wins by default. A tied hand is replayed with a fresh grid.
-- **Free for all** (3 to 6 players): the best hand scores a point, first to 5 points by default. If hands tie for best, every tied player scores. If players are level at the top once the target is reached, play goes on until one leads.
+- **Free for all** (3 to 8 players): the best hand scores a point, first to 5 points by default. If hands tie for best, every tied player scores. If players are level at the top once the target is reached, play goes on until one leads.
 
 ## Modes
 
-- **Solo**: against 1 to 5 bots. A bot remembers each card with some chance (Easy 30%, Normal 50%, Hard 75%), plays the best pair it remembers, and sometimes slips to a neighbouring position. 1 bot is heads-up, 2+ is free for all.
-- **Same screen**: 2 to 6 players on one device. Everyone memorises together, then picks one at a time behind a hand-off screen; the picking order rotates every round.
-- **Online**: the host shares a room code or invite link with up to 5 friends.
+- **Solo**: against 1 to 7 bots. A bot remembers each card with some chance (Easy 30%, Normal 50%, Hard 75%), plays the best pair it remembers, and sometimes slips to a neighbouring position. 1 bot is heads-up, 2+ is free for all.
+- **Same screen**: 2 to 8 players on one device. Everyone memorises together, then picks one at a time behind a hand-off screen; the picking order rotates every round.
+- **Online**: the host shares a room code or invite link with up to 7 friends.
 
 ## Defaults (changeable in the lobby)
 
