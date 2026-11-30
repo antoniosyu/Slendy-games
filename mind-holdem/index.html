@@ -80,9 +80,8 @@ main.memo .st p,main.memo .opp{display:none}
 .ix.tl{left:4cqw;top:5cqw}
 .ix.br{right:4cqw;bottom:5cqw;transform:rotate(180deg)}
 .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46cqw;height:46cqw}
-.mid.court{width:52cqw;height:64cqw;border:1.5px solid currentColor;border-radius:4cqw;display:grid;place-items:center;align-content:center;gap:2cqw;opacity:.95}
-.mid.court b{font:700 30cqw/1 Georgia,"Times New Roman",serif}
-.mid.court svg{width:22cqw;height:22cqw}
+.mid.court{width:50cqw;height:70cqw}
+.mid.court svg{width:100%;height:100%;display:block}
 .mid.ace{width:50cqw;height:50cqw}
 svg.su{fill:currentColor;display:block}
 .slot .pos{position:absolute;right:-4px;top:-6px;z-index:2;font:700 10px/1 Unbounded,sans-serif;background:#0b1712;color:var(--gold);border:1px solid #2e6b52;border-radius:6px;padding:2px 4px;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -103,6 +102,10 @@ main.reveal .slot.up .pos{opacity:1}
 /* actions */
 #acts{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(5,13,10,0),var(--bg) 26%);display:flex;gap:8px}
 #acts .btn{flex:1 1 0}
+#acts .ptimer{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;border:2px solid var(--gold);color:var(--gold);font:700 22px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;min-width:86px;justify-content:center}
+#acts .ptimer svg{width:20px;height:20px}
+#acts .ptimer.low{border-color:#ff6b6b;color:#ff6b6b;animation:pulse 1s infinite}
+#acts .ptimer b.low{color:inherit;animation:none}
 #acts .note{flex:1;text-align:center;color:var(--muted);font-weight:700;padding:12px 0}
 .btn{border-radius:14px;padding:12px 16px;font-weight:800;font-size:16px;background:var(--panel2);border:1px solid var(--line);transition:transform .12s,background .2s,opacity .2s;min-height:50px}
 .btn:hover:not(:disabled){transform:translateY(-1px);background:#1b3a2c}
@@ -367,8 +370,36 @@ const isRed=c=>c[1]==='h'||c[1]==='d';
 const suit=c=>`<svg class="su" viewBox="0 0 100 100" aria-hidden="true"><use href="#su-${c[1]}"/></svg>`;
 function faceHTML(c){
   if(!c)return'';const r=rankTxt(c),court='JQK'.includes(c[0]);
-  const mid=court?`<div class="mid court"><b>${r}</b>${suit(c)}</div>`:`<div class="mid${c[0]==='A'?' ace':''}">${suit(c)}</div>`;
+  const mid=court?`<div class="mid court">${courtSVG(c)}</div>`:`<div class="mid${c[0]==='A'?' ace':''}">${suit(c)}</div>`;
   return`<div class="ix tl"><b>${r}</b>${suit(c)}</div>${mid}<div class="ix br"><b>${r}</b>${suit(c)}</div>`;
+}
+/* original court-card artwork: a double-headed half figure (king: crown, beard, sword; queen: tiara, long hair, flower;
+   jack: feathered cap, staff), drawn once and mirrored like a printed deck */
+function courtSVG(c){
+  const red=isRed(c),ink='#1a1a1a',main=red?'#c8102e':'#1f3f99',sec=red?'#1f3f99':'#c8102e',gold='#e3a72f',skin='#f7dcbc',k=c[0];
+  let hair='',head='',beard='',item='';
+  if(k==='K'){
+    head=`<path d="M22.5 13.5V6l3.5 4 4-6 4 6 3.5-4v7.5z" fill="${gold}" stroke="${ink}" stroke-width=".7" stroke-linejoin="round"/><circle cx="30" cy="10" r="1.2" fill="${sec}"/><circle cx="25.5" cy="11.5" r=".8" fill="${main}"/><circle cx="34.5" cy="11.5" r=".8" fill="${main}"/>`;
+    beard=`<path d="M23.6 20.5c.3 6.5 2.8 10 6.4 10.6 3.6-.6 6.1-4.1 6.4-10.6-1.8 2.6-3.7 3.6-6.4 3.6s-4.6-1-6.4-3.6z" fill="#6b4423" stroke="${ink}" stroke-width=".6"/><path d="M27.5 23.6q2.5-1.2 5 0" fill="none" stroke="${ink}" stroke-width=".6"/>`;
+    item=`<path d="M50.5 6v31" stroke="#8d97a5" stroke-width="2" stroke-linecap="round"/><path d="M47 33.5h7" stroke="${gold}" stroke-width="2" stroke-linecap="round"/><circle cx="50.5" cy="37.5" r="1.6" fill="${gold}"/>`;
+  }else if(k==='Q'){
+    hair=`<path d="M22.6 16c-2.4 6-2 13.5 2 15.5l1-12zM37.4 16c2.4 6 2 13.5-2 15.5l-1-12z" fill="${gold}" stroke="${ink}" stroke-width=".6"/>`;
+    head=`<path d="M23.5 13.5l1.5-5 2.5 3 2.5-4.5 2.5 4.5 2.5-3 1.5 5z" fill="${gold}" stroke="${ink}" stroke-width=".7" stroke-linejoin="round"/><circle cx="30" cy="9.6" r="1" fill="${sec}"/><path d="M23.5 13.6q6.5-2.4 13 0" fill="none" stroke="${gold}" stroke-width="1.6"/>`;
+    item=`<path d="M10.5 38V21" stroke="#3d7a3a" stroke-width="1.2"/><path d="M10.5 30q-3.5-2-4-5 3.5.8 4 5z" fill="#3d7a3a"/><g fill="${main}" stroke="${ink}" stroke-width=".4"><circle cx="10.5" cy="15.8" r="2.4"/><circle cx="7.8" cy="18.6" r="2.4"/><circle cx="13.2" cy="18.6" r="2.4"/><circle cx="9" cy="21.6" r="2.4"/><circle cx="12" cy="21.6" r="2.4"/></g><circle cx="10.5" cy="19.3" r="1.6" fill="${gold}"/>`;
+  }else{
+    hair=`<path d="M23.6 17.5q-1 6 1.6 8.5V17zM36.4 17.5q1 6-1.6 8.5V17z" fill="#6b4423" stroke="${ink}" stroke-width=".5"/>`;
+    head=`<path d="M22.5 15.2q.6-9.2 8.6-9.6 7.4.3 8.6 8.2z" fill="${sec}" stroke="${ink}" stroke-width=".7"/><path d="M22.3 15.4q8.2-3 17.6-1.6" fill="none" stroke="${gold}" stroke-width="1.5"/><path d="M37.5 8.5q6.5-6.5 12-4.2-5.2.8-10.1 6.2z" fill="${main}" stroke="${ink}" stroke-width=".5"/>`;
+    item=`<path d="M50 5v34" stroke="#8a5a2b" stroke-width="1.5" stroke-linecap="round"/><path d="M50 7.5q5 2.5 4.5 7.5Q51.5 12 50 12.5z" fill="#8d97a5" stroke="${ink}" stroke-width=".5"/><path d="M50 4l1.5 3h-3z" fill="#8d97a5"/>`;
+  }
+  const half=`${item}<path d="M7.5 42l6-11q16-6.2 33 0l6 11z" fill="${main}" stroke="${ink}" stroke-width=".7"/>
+    <path d="M20 42l2.5-9.5h15L40 42" fill="${sec}" stroke="${ink}" stroke-width=".5"/><path d="M24 42l6-8 6 8" fill="none" stroke="${gold}" stroke-width="1.2"/>
+    <path d="M13.5 31q16.5-6.2 33 0l-1.6 3.6q-14.9-5.4-29.8 0z" fill="${gold}" stroke="${ink}" stroke-width=".6"/>
+    ${hair}<ellipse cx="30" cy="19.5" rx="6.4" ry="7.4" fill="${skin}" stroke="${ink}" stroke-width=".7"/>
+    <circle cx="27.6" cy="18.6" r=".8" fill="${ink}"/><circle cx="32.4" cy="18.6" r=".8" fill="${ink}"/><path d="M30 19.5v2.4" stroke="${ink}" stroke-width=".5" fill="none"/>
+    <path d="M28.2 24q1.8 1 3.6 0" fill="none" stroke="${k==='Q'?main:ink}" stroke-width=".7" stroke-linecap="round"/>${beard}${head}`;
+  return`<svg viewBox="0 0 60 84" aria-hidden="true"><defs><clipPath id="cc${k}${c[1]}"><rect x="1" y="1" width="58" height="82" rx="3"/></clipPath></defs><rect x=".6" y=".6" width="58.8" height="82.8" rx="3.4" fill="#fffaf0" stroke="${main}" stroke-width="1.2"/>
+    <g clip-path="url(#cc${k}${c[1]})"><g>${half}</g><g transform="rotate(180 30 42)">${half}</g></g><path d="M3 42h54" stroke="${ink}" stroke-width=".6"/>
+    <use href="#su-${c[1]}" x="3.5" y="3.5" width="7" height="7" fill="${red?'#c8102e':'#141414'}"/><use href="#su-${c[1]}" x="49.5" y="73.5" width="7" height="7" fill="${red?'#c8102e':'#141414'}" transform="rotate(180 53 77)"/></svg>`;
 }
 const cardName=c=>`${rankTxt(c)} of ${SNAME[c[1]]}`;
 function cardHTML(c,{up=true,label=''}={}){return`<div class="slot${up?' up':''}" role="img" aria-label="${c&&up?cardName(c):'face-down card'}"><div class="card"><div class="side back">${label}</div><div class="side front${c&&isRed(c)?' red':''}">${faceHTML(c)}</div></div></div>`}
@@ -466,7 +497,7 @@ function render(){
   if(ph==='memo'&&!counting){const sent=net.mode!=='local'&&(S.memoDone[m]||ui.doneSent);a=sent?`<div class="note">${waitOn(i=>S.memoDone[i])}</div>`:`<button class="btn" id="aDone">I've got it</button>`}
   else if(ph==='memo')a=`<div class="note">Round ${S.round}</div>`;
   else if(ph==='pick'){
-    if(pick)a=`<button class="btn" id="aClear" ${ui.sel.length?'':'disabled'}>Clear</button><button class="btn gold" id="aLock" ${ui.sel.length===2?'':'disabled'} style="flex-grow:1.6">${ui.sel.length===2?`Lock in ${POS[ui.sel[0]]} + ${POS[ui.sel[1]]}`:ui.sel.length?`Pick one more`:'Pick two cards'}</button>`;
+    if(pick)a=`${ci?`<div class="ptimer${ci.left<6?' low':''}" role="timer" aria-label="Seconds left to pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b data-clock>${Math.ceil(ci.left)}</b></div>`:''}<button class="btn" id="aClear" ${ui.sel.length?'':'disabled'}>Clear</button><button class="btn gold" id="aLock" ${ui.sel.length===2?'':'disabled'} style="flex-grow:1.6">${ui.sel.length===2?`Lock in ${POS[ui.sel[0]]} + ${POS[ui.sel[1]]}`:ui.sel.length?`Pick one more`:'Pick two cards'}</button>`;
     else a=`<div class="note">${S.local&&net.mode==='local'?'Hand-off':waitOn(i=>pk[i]!==null)}</div>`}
   else if(ph==='reveal'){
     if(S.matchOver)a=`<button class="btn gold" id="aFinal">Final results</button>`;
@@ -489,6 +520,8 @@ function tickClocks(){
   const txt=String(Math.ceil(ci.left));
   document.querySelectorAll('[data-clock]').forEach(t=>{t.textContent=txt;t.classList.toggle('low',ci.left<6)});
   document.querySelectorAll('[data-bar]').forEach(b=>b.style.width=(100*ci.left/ci.secs)+'%');
+  document.querySelectorAll('.ptimer').forEach(t=>t.classList.toggle('low',ci.left<6));
+  if(ci.kind==='pick'&&canPick()){const sec=Math.ceil(ci.left);if(sec<=5&&sec>0&&sec!==ui.lastTick){ui.lastTick=sec;tone('tick')}}
   // two cards chosen but not locked: lock them in just before the buzzer
   if(ci.kind==='pick'&&ci.left<0.7&&ui.sel.length===2&&canPick())lockIn();
 }
