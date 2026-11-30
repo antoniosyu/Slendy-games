@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0710">
+<title>Midnight Ball</title>
+<meta name="description" content="A hidden-role party game for a group split across two rooms. Every phone holds a secret role; the host runs the clock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a candlelit masquerade where one guest is a vampire
+   PICTURE two ballrooms, a clock counting down to midnight, a masked card you turn to show a friend
+   COLOUR plum-black velvet, candle gold for Team Dawn, blood red for Team Dusk; Ivy Hall green and Raven Hall blue
+   TYPE Unbounded display + Manrope text
+   LAYOUT phone first: clock, where to stand, your card, your hall; host controls in a sticky bar */
+:root{color-scheme:dark;--bg:#0b0710;--panel:#160f1f;--panel2:#20172d;--line:#30253f;--ink:#f6efe7;--muted:#b4a9bf;
+  --dawn:#f5c451;--dusk:#e5364f;--grey:#b3adc4;--ivy:#4fd39a;--raven:#6aa8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{display:flex;flex-direction:column;min-height:100svh;background:radial-gradient(900px 600px at 10% -10%,#3a1022 0%,transparent 60%),radial-gradient(900px 700px at 110% 110%,#13254a 0%,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);background:rgba(11,7,16,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:sticky;top:0;z-index:6}
+.logo{font:900 19px/1 Unbounded,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:9px;flex:none}
+.logo svg{width:30px;height:30px}
+.pill{margin-left:auto;font:700 12px/1 Unbounded,sans-serif;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill:empty{display:none}
+.hbs{display:flex;gap:6px;flex:none;margin-left:auto}
+.pill+.hbs{margin-left:0}
+.hb{background:none;border:1px solid var(--line);border-radius:10px;width:36px;height:36px;padding:0;display:grid;place-items:center}
+.hb svg{width:18px;height:18px}
+.hb:hover{background:var(--panel2)}
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px;width:100%;max-width:560px;margin:0 auto}
+main>*{flex:none}
+main>section:empty{display:none}
+.card0{border-radius:18px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
+.kicker{font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font:700 19px/1.15 Unbounded,sans-serif;letter-spacing:-.02em;margin:2px 0 4px}
+.sub{margin:0;color:var(--muted);font-size:14px}
+/* clock */
+#clock .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.time{font:700 44px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
+.time.low{color:#ff6b7d;animation:pulse 1s infinite}
+.time.idle{color:var(--muted);font-size:30px}
+.tbar{height:5px;border-radius:5px;background:var(--line);margin-top:10px;overflow:hidden}
+.tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--dawn),var(--dusk));transition:width .25s linear}
+.paused{display:inline-block;font:700 11px Unbounded,sans-serif;color:var(--bg);background:var(--dawn);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+.xinfo{margin-top:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.xinfo b{color:var(--ink)}
+/* where to stand */
+#where{border-radius:18px;padding:14px;border:2px solid var(--hc);background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 22%,transparent),transparent 70%),var(--panel);position:relative;overflow:hidden}
+#where .hn{font:900 clamp(28px,9vw,40px)/1 Unbounded,sans-serif;letter-spacing:-.03em;color:var(--hc)}
+#where.go{animation:glow 1.2s ease-in-out infinite alternate}
+#where .arrow{font:900 15px Unbounded,sans-serif;display:block;margin-bottom:4px}
+/* role card */
+#roleWrap{perspective:1200px}
+.rcard{position:relative;width:100%;border:none;background:none;padding:0;text-align:left;display:block}
+.rinner{position:relative;display:grid;min-height:200px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.9,.3,1)}
+.rcard.up .rinner{transform:rotateY(180deg)}
+.face{grid-area:1/1;position:relative;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;padding:16px;display:flex;flex-direction:column}
+.fb{transform:rotateY(0);transition:visibility 0s .27s}
+.ff{transform:rotateY(180deg);transition:visibility 0s .27s}
+.rcard.up .fb,.rcard:not(.up) .ff{visibility:hidden}
+.fb{background:repeating-linear-gradient(135deg,#1d1429 0 14px,#170f22 14px 28px);border:2px solid #3e2f52;align-items:center;justify-content:center;text-align:center;gap:6px}
+.fb svg{width:120px;height:64px}
+.fb b{font:700 16px Unbounded,sans-serif}
+.fb span{color:var(--muted);font-size:14px}
+.ff{background:radial-gradient(400px 220px at 100% 0%,color-mix(in srgb,var(--tc) 30%,transparent),transparent 70%),linear-gradient(180deg,#1d1429,#120c1a);border:2px solid var(--tc);flex-direction:row;gap:14px;align-items:flex-start}
+.ff .em{width:76px;height:76px;flex:none;color:var(--tc);margin-top:4px}
+.ff .tx{flex:1}
+.ff .team{font:700 11px Unbounded,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--tc)}
+.ff h3{font:900 24px/1.05 Unbounded,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.ff p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.ff .know{margin-top:8px;font-size:14px;font-weight:700;color:var(--ink);background:#ffffff0d;border-radius:10px;padding:6px 9px}
+.ff{padding-bottom:30px}
+.ff .hide{position:absolute;right:12px;bottom:10px;font-size:12px;font-weight:700;color:var(--muted)}
+.shares{display:flex;gap:8px;margin-top:8px}
+.shares .btn{flex:1 1 0}
+/* hall roster */
+.roster{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:14px;min-height:36px;max-width:100%}
+button.chip:not(:disabled):hover{border-color:var(--hc,var(--muted))}
+.chip:disabled{cursor:default;opacity:1}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .n{font:700 11px Unbounded,sans-serif;background:#ffffff14;border-radius:6px;padding:2px 5px;flex:none}
+.chip .n:empty{display:none}
+.chip.me{border-style:dashed}
+.chip.mine{border-color:var(--hc);box-shadow:0 0 0 2px color-mix(in srgb,var(--hc) 35%,transparent)}
+.chip.key{background:color-mix(in srgb,var(--dawn) 16%,var(--panel2))}
+.chip.pick{border-color:var(--dusk);background:color-mix(in srgb,var(--dusk) 22%,var(--panel2));box-shadow:0 0 0 2px #e5364f55}
+.chip.off{opacity:.45}
+.chip.gone{border-color:#ff6b7d;color:#ffb3bd}
+.chip svg{width:16px;height:16px;flex:none}
+.chip.key svg{color:var(--dawn)}
+.chip .rl{font-size:12px;font-weight:800;color:var(--tc);white-space:nowrap}
+.hallhead{display:flex;align-items:center;gap:8px}
+.hallhead i{width:12px;height:12px;border-radius:4px;background:var(--hc);flex:none}
+.hallhead b{font:700 16px Unbounded,sans-serif}
+.hallhead small{color:var(--muted);font-weight:700;margin-left:auto}
+.note{margin:8px 0 0;font-size:13px;color:var(--muted)}
+/* end */
+.verdict{border-radius:20px;padding:18px;border:2px solid var(--tc);background:radial-gradient(500px 260px at 50% 0%,color-mix(in srgb,var(--tc) 30%,transparent),transparent 70%),var(--panel);text-align:center}
+.verdict h2{font-size:clamp(26px,8vw,38px);color:var(--tc);margin:4px 0 6px}
+.verdict .you{font:700 15px Unbounded,sans-serif;margin-top:8px}
+.hist{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.hist b{color:var(--ink)}
+/* actions */
+#acts{position:sticky;bottom:0;z-index:5;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(11,7,16,0),var(--bg) 30%);display:flex;gap:8px;width:100%;max-width:560px;margin:0 auto}
+#acts:empty{display:none}
+#acts .btn{flex:1 1 0}
+#acts .lbl{flex:none;align-self:center;font:700 10px Unbounded,sans-serif;letter-spacing:.1em;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.btn{border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;background:var(--panel2);border:1px solid var(--line);transition:transform .12s,background .2s,opacity .2s;min-height:50px;line-height:1.15}
+.btn:hover:not(:disabled){background:#2a1f3a}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.gold{background:linear-gradient(135deg,#ffd979,#d99a1e);border:none;color:#1d1405;font-family:Unbounded,sans-serif;font-weight:700}
+.btn.red{background:linear-gradient(135deg,#ff5a70,#b3182f);border:none;color:#fff;font-family:Unbounded,sans-serif;font-weight:700}
+.btn.sm{min-height:40px;padding:8px 12px;font-size:14px}
+/* overlays */
+#layer .ov{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;background:rgba(5,3,8,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto;animation:fade .25s}
+.sheet{margin:auto 0;width:min(640px,100%);background:linear-gradient(180deg,#1a1224,#0e0914);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,4vw,32px);box-shadow:0 40px 120px -30px #000}
+.sheet h1{font:900 clamp(30px,8vw,46px)/1.02 Unbounded,sans-serif;letter-spacing:-.03em;margin:0 0 8px}
+.sheet h3{font:700 16px Unbounded,sans-serif;margin:18px 0 8px}
+.sheet p{color:var(--muted);margin:0 0 14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.tab{text-align:left;border-radius:16px;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
+.tab b{display:block;font:700 15px Unbounded,sans-serif;margin-bottom:2px}
+.tab span{color:var(--muted);font-size:13px}
+.tab.sel{border-color:var(--dawn);background:#2a1f2a;box-shadow:0 0 0 3px #f5c45133}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+label.f{display:grid;gap:6px;font-weight:700;font-size:14px;color:var(--muted)}
+label.ck{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+label.ck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--dawn)}
+label.ck small{display:block;color:var(--muted);font-weight:600}
+input,select{font:600 16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,select:focus{outline:2px solid var(--dawn);outline-offset:1px}
+.code{font:900 clamp(38px,11vw,58px)/1 Unbounded,sans-serif;letter-spacing:.08em;margin:4px 0 10px;color:var(--dawn)}
+.status{font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status i{width:10px;height:10px;border-radius:50%;background:#e9a23b;animation:pulse 1.2s infinite}
+.status.ok i{background:#4fd39a;animation:none}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.hint{font-size:14px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.rules ol{padding-left:20px;margin:0 0 10px;display:grid;gap:8px}
+.rules li span{color:var(--muted)}
+.rlist{display:grid;gap:8px;margin:0 0 10px}
+.rrow{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.rrow svg{width:36px;height:36px;flex:none;color:var(--tc)}
+.rrow b{display:block}
+.rrow span{color:var(--muted);font-size:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{color:var(--muted);font-weight:700}
+/* show-a-friend screen */
+.show{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tc) 55%,#000),#050308 75%);animation:fade .2s}
+.show svg{width:min(46vw,200px);height:min(46vw,200px);color:var(--tc);filter:drop-shadow(0 10px 30px #000a)}
+.show .k{font:700 13px Unbounded,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff9}
+.show h1{font:900 clamp(34px,11vw,64px)/1 Unbounded,sans-serif;letter-spacing:-.03em;margin:0;color:#fff}
+.show p{margin:0;color:#ffffffcc;max-width:420px}
+.show small{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));color:#fff9;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700;animation:fade .2s;max-width:calc(100vw - 32px)}
+.banner{position:fixed;left:0;right:0;top:38%;z-index:35;pointer-events:none;display:grid;place-items:center;padding:16px;background:linear-gradient(90deg,transparent,var(--bc) 18%,var(--bc) 82%,transparent);color:#140a10;font:900 clamp(22px,6vw,40px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;text-align:center;animation:sweep 1.6s cubic-bezier(.2,.9,.3,1) forwards}
+#confetti{position:fixed;inset:0;z-index:45;pointer-events:none;width:100%;height:100%}
+@keyframes sweep{0%{transform:translateX(-100%) skewX(-12deg);opacity:0}20%{transform:translateX(0) skewX(-6deg);opacity:1}80%{transform:translateX(0) skewX(-6deg);opacity:1}100%{transform:translateX(100%) skewX(-12deg);opacity:0}}
+@keyframes pulse{50%{opacity:.5}}
+@keyframes fade{from{opacity:0}}
+@keyframes glow{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--hc) 0%,transparent)}to{box-shadow:0 0 28px 2px color-mix(in srgb,var(--hc) 60%,transparent)}}
+@media(max-width:430px){.logo span{display:none}}
+@media(max-width:360px){.time{font-size:38px}}
+@media(min-width:900px){main{max-width:640px}#acts{max-width:640px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mask" viewBox="0 0 100 60"><path fill-rule="evenodd" fill="currentColor" d="M6 20C6 8 28 6 50 16 72 6 94 8 94 20c0 20-16 30-30 26-7-2-10-9-14-9s-7 7-14 9C22 50 6 40 6 20zm16 6c4-7 14-8 20-2-5 6-15 7-20 2zm56 0c-4-7-14-8-20-2 5 6 15 7 20 2z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 100 100"><g fill="currentColor"><circle cx="50" cy="50" r="19"/><g stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l9 9M71 71l9 9M80 20l-9 9M29 71l-9 9"/></g></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 100 100"><path fill="currentColor" d="M60 10a40 40 0 1 0 30 58A32 32 0 1 1 60 10z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 100 100"><g fill="currentColor"><path d="M14 72 20 32l17 20 13-30 13 30 17-20 6 40z"/><rect x="14" y="76" width="72" height="10" rx="3"/><circle cx="20" cy="28" r="6"/><circle cx="50" cy="18" r="7"/><circle cx="80" cy="28" r="6"/></g></symbol>
+  <symbol id="i-bat" viewBox="0 0 100 100"><path fill="currentColor" d="M50 46c-3-6-6-10-8-12 0 5 1 8 0 10-8-6-22-8-36-4 8 4 12 12 12 22 6-6 14-6 18 0 4-6 10-8 14-4 4-4 10-2 14 4 4-6 12-6 18 0 0-10 4-18 12-22-14-4-28-2-36 4-1-2 0-5 0-10-2 2-5 6-8 12z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M6 50Q50 10 94 50 50 90 6 50zm44 18a18 18 0 1 0 0-36 18 18 0 0 0 0 36zm0-10a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 100 100"><path fill="currentColor" d="M50 8c15 22 28 38 28 54a28 28 0 0 1-56 0c0-16 13-32 28-54z"/></symbol>
+  <symbol id="i-lamp" viewBox="0 0 100 100"><g fill="currentColor"><path fill-rule="evenodd" d="M36 28h28l8 12v34l-8 10H36l-8-10V40zm14 18c-6 8-8 12-8 16a8 8 0 0 0 16 0c0-4-2-8-8-16z"/><path d="M40 22a10 10 0 0 1 20 0h-5a5 5 0 0 0-10 0z"/></g></symbol>
+  <symbol id="i-key" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M30 14a22 22 0 1 1 0 44c-1 0-2 0-3-.2V88h12v-8h10v-8h-10v-8l2-2A22 22 0 0 1 30 14zm0 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" transform="rotate(-35 50 50) translate(10 0)"/></symbol>
+</svg>
+<header>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#160f1f" stroke="#f5c451" stroke-width="2"/><use href="#i-mask" x="5" y="13" width="30" height="18" fill="#f5c451" color="#f5c451"/><path d="M20 4v4" stroke="#e5364f" stroke-width="2.5" stroke-linecap="round"/></svg><span>Midnight Ball</span></div>
+  <div class="pill" id="pill"></div>
+  <div class="hbs">
+    <button class="hb" id="btnRules" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></svg></button>
+    <button class="hb" id="btnSound" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sndWave" d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    <button class="hb" id="btnMenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<main id="app">
+  <section id="clock"></section>
+  <section id="where"></section>
+  <section id="roleWrap"></section>
+  <section id="hallA"></section>
+  <section id="hallB"></section>
+  <section id="extra"></section>
+</main>
+<div id="acts"></div>
+<div id="layer"></div>
+<canvas id="confetti" hidden></canvas>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+/* ---------- roles, halls, pacing ---------- */
+const TEAM={dawn:{name:'Team Dawn',short:'Dawn',col:'#f5c451',icon:'sun'},dusk:{name:'Team Dusk',short:'Dusk',col:'#e5364f',icon:'moon'},grey:{name:'Neutral',short:'Neutral',col:'#b3adc4',icon:'lamp'}};
+const ROLE={
+  duchess:{name:'The Duchess',team:'dawn',icon:'crown',goal:'Keep out of the Vampire’s hall. If midnight strikes and the Vampire is not in your hall, Dawn wins.'},
+  vampire:{name:'The Vampire',team:'dusk',icon:'bat',goal:'Find the Duchess. If you are in the same hall as her when midnight strikes, Dusk wins.'},
+  dawn:{name:'Guest of Dawn',team:'dawn',icon:'sun',goal:'Protect the Duchess. Work out who the Vampire is and steer the exchanges to keep them apart.'},
+  dusk:{name:'Guest of Dusk',team:'dusk',icon:'moon',goal:'Serve the Vampire. Track down the Duchess and get the two of them into one hall.'},
+  seer:{name:'The Seer',team:'dawn',icon:'eye',goal:'You are on Team Dawn. You start the night having glimpsed the colours of two other guests.'},
+  thrall:{name:'The Thrall',team:'dusk',icon:'drop',goal:'You are on Team Dusk and you know who the Vampire is. The Vampire does not know you.'},
+  wanderer:{name:'The Wanderer',team:'grey',icon:'lamp',goal:'You are on no team. You win if you end the night in the other hall from the one you started in.'}
+};
+const HALL=[{name:'Ivy Hall',col:'#4fd39a'},{name:'Raven Hall',col:'#6aa8ff'}];
+const PACE={3:{quick:[120,90,60],std:[180,120,60],long:[300,180,90]},5:{quick:[150,120,90,60,45],std:[240,180,150,120,60],long:[360,300,240,180,90]}};
+const PICK_SECS=60,MINP=4,MAXP=30;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fill=(n,v)=>Array.from({length:n},()=>v);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickRand=a=>a[Math.floor(Math.random()*a.length)];
+const ico=(n,cls='')=>`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const ONLINE=typeof Peer!=='undefined'&&!/claude/i.test(location.hostname);
+const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtS=s=>s>=60?(s%60?Math.floor(s/60)+'m '+s%60+'s':s/60+' min'):s+'s';
+const hourName=(s,h)=>{const t=12-s.hours+h;return t+' PM'}; // the last hour is 11 PM, then midnight strikes
+
+/* ---------- rules (host-authoritative pure reducer) ----------
+   phases: deal (find your hall) → talk (clock runs, back a keyholder) → pick (keyholders choose who to send)
+           → swap (those guests walk across) → talk … → end (midnight: reveal) */
+function autoCounts(n,h){if(n<=10)return fill(h,1);const big=n>=18;return h===3?(big?[3,2,1]:[2,1,1]):(big?[3,3,2,2,1]:[2,2,1,1,1])}
+function newGame(names,o){
+  const n=names.length,roles=['duchess','vampire'];
+  if(o.seer&&n>=7)roles.push('seer','thrall');
+  if(o.wanderer&&n%2===1)roles.push('wanderer');
+  let dawn=roles.filter(r=>ROLE[r].team==='dawn').length,dusk=roles.filter(r=>ROLE[r].team==='dusk').length;
+  while(roles.length<n){if(dawn<dusk||(dawn===dusk&&Math.random()<.5)){roles.push('dawn');dawn++}else{roles.push('dusk');dusk++}}
+  shuffle(roles);
+  const order=shuffle([...Array(n).keys()]),half=Math.random()<.5?Math.floor(n/2):Math.ceil(n/2),hall=Array(n);
+  order.forEach((p,i)=>hall[p]=i<half?0:1);
+  const know=fill(n,null);
+  roles.forEach((r,i)=>{
+    if(r==='thrall')know[i]={vamp:roles.indexOf('vampire')};
+    if(r==='seer')know[i]={seen:shuffle([...Array(n).keys()].filter(j=>j!==i)).slice(0,2).map(j=>[j,ROLE[roles[j]].team])};
+  });
+  const hours=o.hours===5?5:3;
+  return {v:1,id:Math.random().toString(36).slice(2,8),n,names:names.slice(),roles,hall,start:hall.slice(),know,
+    hours,secs:PACE[hours][o.pace]||PACE[hours].std,counts:o.counts==='one'?fill(hours,1):autoCounts(n,hours),
+    hour:0,phase:'deal',end:0,left:0,paused:false,votes:fill(n,null),keys:[null,null],picks:[[],[]],locked:[false,false],moved:[[],[]],hist:[],result:null,opts:o};
+}
+const members=(s,h)=>[...Array(s.n).keys()].filter(i=>s.hall[i]===h);
+const count=(s,h=s.hour)=>Math.max(0,Math.min(s.counts[h]||1,members(s,0).length-1,members(s,1).length-1));
+function tally(s,h){const m=members(s,h),t={};m.forEach(i=>{const v=s.votes[i];if(v!=null&&s.hall[v]===h)t[v]=(t[v]||0)+1});return t}
+function recomputeKeys(s){
+  for(const h of [0,1]){
+    const t=tally(s,h),inc=s.keys[h]!=null&&s.hall[s.keys[h]]===h?s.keys[h]:null,mx=Math.max(0,...Object.values(t));
+    if(mx===0){s.keys[h]=inc;continue}
+    const top=Object.keys(t).map(Number).filter(i=>t[i]===mx);
+    s.keys[h]=inc!=null&&top.includes(inc)?inc:Math.min(...top); // ties keep the current keyholder
+  }
+}
+function toPick(s,now){
+  recomputeKeys(s);
+  for(const h of [0,1])if(s.keys[h]==null)s.keys[h]=pickRand(members(s,h));
+  s.phase='pick';s.picks=[[],[]];s.locked=[false,false];s.paused=false;s.end=now+PICK_SECS*1000;
+  if(count(s)===0)doSwap(s);
+}
+function doSwap(s){
+  const c=count(s);
+  for(const h of [0,1]){const pool=shuffle(members(s,h).filter(i=>i!==s.keys[h]&&!s.picks[h].includes(i)));while(s.picks[h].length<c&&pool.length)s.picks[h].push(pool.pop())}
+  const mv=[s.picks[0].slice(),s.picks[1].slice()];
+  mv[0].forEach(i=>s.hall[i]=1);mv[1].forEach(i=>s.hall[i]=0);
+  const all=[...mv[0],...mv[1]];
+  s.votes=s.votes.map((v,i)=>all.includes(i)||all.includes(v)?null:v);
+  s.moved=mv;s.hist.push({hour:s.hour,keys:s.keys.slice(),sent:mv});
+  s.phase='swap';s.locked=[true,true];recomputeKeys(s);
+}
+function finish(s){
+  const d=s.roles.indexOf('duchess'),v=s.roles.indexOf('vampire'),met=s.hall[d]===s.hall[v];
+  s.result={winner:met?'dusk':'dawn',met,hall:s.hall[d],wander:[...Array(s.n).keys()].filter(i=>s.roles[i]==='wanderer'&&s.hall[i]!==s.start[i])};
+  s.phase='end';
+}
+function apply(s0,a,from,host){
+  if(!s0||!a)return null;const s=clone(s0),now=Date.now(),me=Number.isInteger(from)&&from>=0&&from<s.n?from:-1;
+  switch(a.type){
+    case 'tick':{
+      if(!host||s.paused)return null;
+      if(s.phase==='talk'&&now>=s.end){toPick(s,now);return s}
+      if(s.phase==='pick'&&now>=s.end){doSwap(s);return s}
+      return null}
+    case 'begin':{ // host: start the first hour, or the next one after a swap
+      if(!host)return null;
+      if(s.phase==='swap'){if(s.hour>=s.hours-1)return null;s.hour++}else if(s.phase!=='deal')return null;
+      s.phase='talk';s.paused=false;s.end=now+s.secs[s.hour]*1000;s.moved=[[],[]];s.picks=[[],[]];s.locked=[false,false];return s}
+    case 'reveal':{if(!host||s.phase!=='swap'||s.hour<s.hours-1)return null;finish(s);return s}
+    case 'pause':{if(!host||!['talk','pick'].includes(s.phase)||s.paused)return null;s.left=Math.max(0,s.end-now);s.paused=true;return s}
+    case 'resume':{if(!host||!s.paused)return null;s.end=now+s.left;s.paused=false;return s}
+    case 'add':{if(!host||s.phase!=='talk')return null;if(s.paused)s.left+=30000;else s.end=Math.max(s.end,now)+30000;return s}
+    case 'bell':{if(!host||s.phase!=='talk')return null;toPick(s,now);return s}
+    case 'rush':{if(!host||s.phase!=='pick')return null;doSwap(s);return s}
+    case 'vote':{
+      if(me<0||!['deal','talk','swap'].includes(s.phase))return null;
+      const t=a.t==null?null:a.t;if(t!=null&&(!Number.isInteger(t)||t<0||t>=s.n||s.hall[t]!==s.hall[me]))return null;
+      if(s.votes[me]===t)return null;s.votes[me]=t;recomputeKeys(s);return s}
+    case 'sel':{
+      if(me<0||s.phase!=='pick')return null;const h=s.hall[me];if(s.keys[h]!==me||s.locked[h])return null;
+      const L=a.list;if(!Array.isArray(L)||L.length>count(s)||new Set(L).size!==L.length||!L.every(i=>Number.isInteger(i)&&i!==me&&s.hall[i]===h))return null;
+      s.picks[h]=L.slice();return s}
+    case 'lock':{
+      if(me<0||s.phase!=='pick')return null;const h=s.hall[me];if(s.keys[h]!==me||s.locked[h]||s.picks[h].length!==count(s))return null;
+      s.locked[h]=true;if(s.locked[0]&&s.locked[1])doSwap(s);return s}
+  }
+  return null;
+}
+/* what one player is allowed to see: their own role (and what it knows), never anyone else's until midnight */
+function view(s,i){
+  if(!s)return null;const v=clone(s);
+  if(s.phase!=='end'){v.roles=s.roles.map((r,j)=>j===i?r:null);v.know=s.know.map((k,j)=>j===i?k:null)}
+  if(s.phase==='pick')v.picks=s.picks.map((p,h)=>s.keys[h]===i?p:[]);
+  return v;
+}
+
+/* ---------- client state ---------- */
+let S=null;
+const net={mode:'none',me:-1,peer:null,conn:null,guests:[],code:'',offset:0,connected:false,fresh:false,ever:false,lobby:null};
+const ui={up:false,sel:[],lastBeep:-1,hideT:0};
+const lobby={tab:'host',myName:'',join:'',play:true,hours:3,pace:'std',counts:'auto',seer:true,wanderer:true};
+try{Object.assign(lobby,JSON.parse(localStorage.getItem('mb-lobby')||'{}'),{tab:'host',join:''})}catch(e){}
+let sound=true;try{sound=localStorage.getItem('mb-sound')!=='0'}catch(e){}
+const V=()=>net.mode==='host'?view(S,net.me):S; // the host renders the same redacted view as everyone else
+const now0=()=>Date.now()+(net.mode==='guest'?net.offset:0);
+const left=v=>!v?0:v.paused?v.left:Math.max(0,v.end-now0());
+const pname=(v,i)=>v.names[i]||'Guest '+(i+1);
+
+function act(a){
+  if(net.mode==='guest'){if(net.conn?.open)net.conn.send({t:'act',a});else toast('Reconnecting… try again in a moment');return}
+  const n=apply(S,a,net.me,true);if(n)commit(n);
+}
+function commit(n){const prev=V();S=n;saveSess();broadcast();afterChange(prev)}
+function afterChange(prev){
+  const v=V();if(!v){render();return}
+  const me=net.me,ph=v.phase,pp=prev?.phase;
+  if(prev&&prev.id!==v.id){ui.up=false}
+  if(prev&&prev.id===v.id&&ph!==pp){
+    if(ph==='talk'){tone('start');banner(hourName(v,v.hour)+' · talk','#f5c451')}
+    if(ph==='pick'){tone('bell');buzz([300,120,300]);banner('The bell tolls','#e5364f');ui.sel=[]}
+    if(ph==='swap'){const mv=me>=0&&(v.moved[0].includes(me)||v.moved[1].includes(me));tone(mv?'move':'tap');if(mv){buzz([200,80,200,80,400]);banner('Walk to '+HALL[v.hall[me]].name,HALL[v.hall[me]].col)}}
+    if(ph==='end'){tone('bell');const w=v.result.winner;banner(w==='dusk'?'Dusk wins':'Dawn wins',TEAM[w].col);if(me>=0&&iWon(v,me)){setTimeout(()=>{confetti(TEAM[w].col);tone('win')},900)}}
+  }
+  if(!prev||prev.id!==v.id&&ph==='deal'){closeLayer();tone('deal')}
+  render();
+}
+const iWon=(v,i)=>v.roles[i]==='wanderer'?v.result.wander.includes(i):ROLE[v.roles[i]].team===v.result.winner;
+
+/* ---------- render ---------- */
+function render(){
+  renderHeader();const v=V();
+  const secs=['clock','where','roleWrap','hallA','hallB','extra'];
+  if(!v){secs.forEach(id=>$(id).innerHTML='');$('acts').innerHTML='';
+    if(!layer.firstElementChild)showLobby();return}
+  renderClock(v);renderWhere(v);renderRole(v);renderHalls(v);renderExtra(v);renderActs(v);keepAwake();
+}
+function renderHeader(){
+  const v=V();$('pill').textContent=!v?(net.code?'Room '+net.code:''):v.phase==='end'?'Midnight':v.phase==='deal'?'Room '+(net.code||''):hourName(v,v.hour)+' · '+(v.hour+1)+' of '+v.hours;
+  $('sndWave').style.opacity=sound?1:.15;
+}
+function renderClock(v){
+  const ph=v.phase,c=count(v),nx=ph==='swap'?v.hour+1:v.hour,last=v.hour>=v.hours-1;
+  let k,t,sub;
+  if(ph==='deal'){k='Before the first hour';t='Find your hall';sub='Look at your role in secret, then go to the room on your card. The host starts the clock.'}
+  else if(ph==='talk'){k=hourName(v,v.hour)+' · hour '+(v.hour+1)+' of '+v.hours;t='Mingle';sub='Talk, show cards, back a keyholder.'}
+  else if(ph==='pick'){k=hourName(v,v.hour)+' · the bell';t='Keyholders choose';sub=`Each keyholder sends ${c} ${c===1?'guest':'guests'} to the other hall.`}
+  else if(ph==='swap'){k=last?'The last exchange':'Between hours';t=last?'Midnight is coming':'Through the corridor';sub=last?'Once everyone has crossed, the host strikes midnight and every role is revealed.':'Moved guests walk over now. The host starts '+hourName(v,nx)+' when everyone is in place.'}
+  else{k='Midnight';t='The masks come off';sub=''}
+  const timed=ph==='talk'||ph==='pick',tot=ph==='talk'?v.secs[v.hour]*1000:PICK_SECS*1000;
+  const idle=ph==='deal'||ph==='swap'?fmtS(v.secs[Math.min(nx,v.hours-1)]):'';
+  $('clock').className='card0';
+  $('clock').innerHTML=ph==='end'?'':`<div class="row"><div><div class="kicker">${esc(k)}${v.paused?'<span class="paused">PAUSED</span>':''}</div><h2>${esc(t)}</h2></div>
+    <div class="time ${timed?'':'idle'}" id="tm">${timed?fmt(left(v)):(ph==='swap'&&last?'0:00':idle)}</div></div>
+    ${timed?`<div class="tbar"><i id="tb" style="width:${100*left(v)/tot}%"></i></div>`:''}
+    <p class="sub" style="margin-top:8px">${esc(sub)}</p>
+    ${ph==='talk'||ph==='deal'?`<div class="xinfo">At the bell: <b>${count(v)} ${count(v)===1?'guest':'guests'}</b> each way</div>`:''}`;
+  if(ph==='end')$('clock').innerHTML='';
+}
+function renderWhere(v){
+  const me=net.me,el=$('where');
+  if(me<0||v.phase==='end'){el.innerHTML='';el.removeAttribute('style');el.className='';return}
+  const h=v.hall[me],moved=v.phase==='swap'&&(v.moved[0].includes(me)||v.moved[1].includes(me));
+  el.style.setProperty('--hc',HALL[h].col);el.className=moved?'go':'';
+  const isKey=v.keys[h]===me;
+  el.innerHTML=moved?`<span class="arrow">You were sent across</span><div class="hn">Go to ${HALL[h].name}</div><p class="sub" style="margin-top:6px">Walk over now. Talk to nobody on the way.</p>`
+    :`<div class="kicker">${v.phase==='deal'?'Start the night in':'You are in'}</div><div class="hn">${HALL[h].name}</div>${isKey?`<p class="sub" style="margin-top:6px;color:var(--ink)"><b>You hold the key</b> for ${HALL[h].name}.</p>`:''}`;
+}
+function knowHtml(v,i){
+  const k=v.know?.[i];if(!k)return'';
+  if(k.vamp!=null)return`<div class="know">The Vampire is <b>${esc(pname(v,k.vamp))}</b>.</div>`;
+  if(k.seen)return`<div class="know">${k.seen.map(([j,t])=>`<b>${esc(pname(v,j))}</b> is <span style="color:${TEAM[t].col}">${TEAM[t].short}</span>`).join('<br>')}</div>`;
+  return'';
+}
+function renderRole(v){
+  const me=net.me,el=$('roleWrap');
+  if(me<0||v.phase==='end'||!v.roles[me]){el.innerHTML='';return}
+  const r=ROLE[v.roles[me]],T=TEAM[r.team];
+  el.innerHTML=`<button class="rcard${ui.up?' up':''}" id="rc" style="--tc:${T.col}" aria-label="${ui.up?'Hide your role':'Show your role'}"><div class="rinner">
+    <div class="face fb"><svg viewBox="0 0 100 60" style="color:#f5c451"><use href="#i-mask"/></svg><b>Your secret role</b><span>Tap to look. Keep it hidden.</span></div>
+    <div class="face ff">${ico(r.icon,'em')}<div class="tx"><div class="team">${T.name}</div><h3>${r.name}</h3><p>${r.goal}</p>${knowHtml(v,me)}</div><span class="hide">Tap to hide</span></div>
+  </div></button>
+  <div class="shares"><button class="btn sm" id="shC">Show my colour</button><button class="btn sm" id="shR">Unmask to a friend</button></div>`;
+  const rc=$('rc');
+  rc.onclick=()=>{ui.up=!ui.up;rc.classList.toggle('up',ui.up);tone('flip');clearTimeout(ui.hideT);if(ui.up)ui.hideT=setTimeout(()=>{ui.up=false;$('rc')?.classList.remove('up')},12000)};
+  $('shC').onclick=()=>showFriend(v,false);$('shR').onclick=()=>showFriend(v,true);
+}
+function showFriend(v,full){
+  const me=net.me,r=ROLE[v.roles[me]],T=TEAM[r.team];
+  const d=document.createElement('div');d.className='show';d.style.setProperty('--tc',T.col);
+  d.innerHTML=full?`${ico(r.icon)}<div class="k">${esc(pname(v,me))} is</div><h1>${r.name}</h1><p>${T.name}</p><small>Tap anywhere to hide</small>`
+    :`${ico(T.icon)}<div class="k">${esc(pname(v,me))} is on</div><h1>${T.name}</h1><p>Colour only. The role stays hidden.</p><small>Tap anywhere to hide</small>`;
+  d.onclick=()=>d.remove();document.body.appendChild(d);tone('flip');
+}
+function hallCard(v,h){
+  const me=net.me,m=members(v,h),t=tally(v,h),ph=v.phase,mine=me>=0&&v.hall[me]===h,end=ph==='end';
+  const picking=ph==='pick'&&mine&&v.keys[h]===me&&!v.locked[h],c=count(v);
+  const canVote=mine&&['deal','talk','swap'].includes(ph);
+  const sel=picking?ui.sel:[];
+  const gone=ph==='swap'?v.moved[1-h]:[]; // just arrived
+  const chips=m.map(i=>{
+    const isKey=v.keys[h]===i,cls=['chip'];if(i===me)cls.push('me');if(canVote&&v.votes[me]===i)cls.push('mine');if(isKey)cls.push('key');if(sel.includes(i))cls.push('pick');
+    if(picking&&i===me)cls.push('off');
+    const off=net.mode==='host'&&i!==net.me&&!net.guests.some(g=>g.seat===i&&g.conn?.open);
+    let extra='';
+    if(end){const r=ROLE[v.roles[i]];extra=`<span class="rl" style="--tc:${TEAM[r.team].col}">${r.name.replace('The ','')}</span>`}
+    const clickable=canVote||picking&&i!==me;
+    return`<${clickable?'button':'div'} class="${cls.join(' ')}" data-s="${i}" style="--hc:${HALL[h].col}">${isKey?ico('key'):''}${end?ico(ROLE[v.roles[i]].icon):''}<span>${esc(pname(v,i))}${i===me?' (you)':''}</span>${extra}${!end&&t[i]?`<b class="n">${t[i]}</b>`:''}${gone.includes(i)?'<b class="n">new</b>':''}${off?'<b class="n" title="disconnected">offline</b>':''}</${clickable?'button':'div'}>`}).join('');
+  let note='';
+  if(canVote)note=v.votes[me]!=null?`You back <b>${esc(pname(v,v.votes[me]))}</b> as keyholder. Tap someone else to switch, or tap them again to withdraw.`:'Tap a name to back them as keyholder. The most backing holds the key; ties keep the current one.';
+  else if(ph==='pick'&&mine){const k=v.keys[h];note=k===me?(v.locked[h]?'Locked in. Waiting for the other hall.':`Choose <b>${c}</b> ${c===1?'guest':'guests'} to send to ${HALL[1-h].name}, then lock in. You can't send yourself.`):`<b>${esc(pname(v,k))}</b> holds the key and is choosing ${c===1?'who':c+' guests'} to send${v.locked[h]?'. Locked in.':'.'}`}
+  else if(ph==='pick')note=v.locked[h]?'Their keyholder has locked in.':'Their keyholder is choosing.';
+  else if(ph==='swap'&&v.moved[h].length)note=`Sent to ${HALL[1-h].name}: <b>${v.moved[h].map(i=>esc(pname(v,i))).join(', ')}</b>`;
+  return`<div class="card0" style="--hc:${HALL[h].col}"><div class="hallhead"><i></i><b>${HALL[h].name}</b>${mine&&!end?'<small>your hall</small>':`<small>${m.length} guests</small>`}</div>
+    <div class="roster" data-h="${h}">${chips}</div>${note?`<p class="note">${note}</p>`:''}</div>`;
+}
+function renderHalls(v){
+  const me=net.me,first=me>=0?v.hall[me]:0;
+  if(v.phase==='end'){$('hallA').innerHTML='';$('hallB').innerHTML='';return}
+  $('hallA').innerHTML=hallCard(v,first);$('hallB').innerHTML=hallCard(v,1-first);
+  document.querySelectorAll('.roster button.chip').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.s,vv=V();
+    if(vv.phase==='pick'){const c=count(vv);let s=ui.sel.filter(x=>x!==i);if(s.length===ui.sel.length){if(c===1)s=[i];else if(s.length<c)s.push(i);else return toast(`You can send ${c}. Tap one to drop it first.`)}ui.sel=s;tone('tap');act({type:'sel',list:s});render();return}
+    tone('tap');act({type:'vote',t:vv.votes[net.me]===i?null:i});
+  });
+}
+function renderExtra(v){
+  const el=$('extra');
+  if(v.phase!=='end'){el.innerHTML=v.hist.length?`<div class="card0"><div class="kicker">The night so far</div><div class="hist" style="margin-top:6px">${histHtml(v)}</div></div>`:'';return}
+  const r=v.result,T=TEAM[r.winner],me=net.me,d=v.roles.indexOf('duchess'),vp=v.roles.indexOf('vampire');
+  const why=r.met?`The Vampire, <b>${esc(pname(v,vp))}</b>, found the Duchess, <b>${esc(pname(v,d))}</b>, in ${HALL[r.hall].name}.`:`The Duchess, <b>${esc(pname(v,d))}</b>, ended in ${HALL[v.hall[d]].name}, safe from the Vampire, <b>${esc(pname(v,vp))}</b>, in ${HALL[v.hall[vp]].name}.`;
+  const wn=v.roles.map((x,i)=>x==='wanderer'?i:-1).filter(i=>i>=0);
+  const wtxt=wn.map(i=>`<p class="sub" style="margin-top:6px">The Wanderer, <b>${esc(pname(v,i))}</b>, ${r.wander.includes(i)?'crossed over and wins too.':'ended where they started and loses.'}</p>`).join('');
+  const you=me>=0?`<div class="you">${iWon(v,me)?'You win':'You lose'} · you were ${ROLE[v.roles[me]].name}</div>`:'';
+  const roster=[0,1].map(h=>{const m=members(v,h);return`<div class="card0" style="--hc:${HALL[h].col}"><div class="hallhead"><i></i><b>${HALL[h].name}</b><small>at midnight</small></div><div class="roster">${m.map(i=>{const R=ROLE[v.roles[i]],C=TEAM[R.team].col;return`<div class="chip${i===me?' me':''}" style="--tc:${C};border-color:${C}55"><span style="color:${C};display:flex">${ico(R.icon)}</span><span>${esc(pname(v,i))}</span><span class="rl">${R.name.replace('The ','')}</span></div>`}).join('')}</div></div>`}).join('');
+  el.innerHTML=`<div class="verdict" style="--tc:${T.col}"><div class="kicker">Midnight strikes</div><h2>${T.name} wins</h2><p class="sub">${why}</p>${wtxt}${you}</div>
+    ${roster}${v.hist.length?`<div class="card0"><div class="kicker">How the night went</div><div class="hist" style="margin-top:6px">${histHtml(v)}</div></div>`:''}`;
+  el.style.display='grid';el.style.gap='10px';
+}
+function histHtml(v){return v.hist.map(x=>`<div><b>${hourName(v,x.hour)}</b> · ${[0,1].map(h=>`${HALL[h].name.split(' ')[0]} (key: ${esc(pname(v,x.keys[h]))}) sent <b>${x.sent[h].map(i=>esc(pname(v,i))).join(', ')||'nobody'}</b>`).join('; ')}</div>`).join('')}
+function renderActs(v){
+  const el=$('acts'),me=net.me,ph=v.phase,host=net.mode==='host';let b='';
+  if(ph==='pick'&&me>=0){const h=v.hall[me];if(v.keys[h]===me&&!v.locked[h]){const c=count(v),n=ui.sel.length;b+=`<button class="btn red" id="aLock" ${n===c?'':'disabled'}>Send ${n===c?ui.sel.map(i=>esc(pname(v,i))).join(', '):`${n} of ${c}`}</button>`}}
+  if(host){
+    const last=v.hour>=v.hours-1;
+    if(ph==='deal')b+=`<button class="btn gold" id="hBegin">Start ${hourName(v,0)}</button>`;
+    if(ph==='talk')b+=`<button class="btn" id="hPause">${v.paused?'Resume':'Pause'}</button><button class="btn" id="hAdd">+30s</button><button class="btn" id="hBell">Ring bell</button>`;
+    if(ph==='pick')b+=(b?'':'')+`<button class="btn" id="hPause">${v.paused?'Resume':'Pause'}</button><button class="btn" id="hRush" title="Pick at random for any keyholder who has not locked in">Pick for them</button>`;
+    if(ph==='swap')b+=last?`<button class="btn red" id="hReveal">Strike midnight</button>`:`<button class="btn gold" id="hBegin">Start ${hourName(v,v.hour+1)}</button>`;
+    if(ph==='end')b+=`<button class="btn" id="hLobby">Lobby</button><button class="btn gold" id="hAgain">Play again</button>`;
+  }else if(ph==='end')b+=`<div class="hint" style="margin:0;flex:1;text-align:center">The host can start another night.</div>`;
+  el.innerHTML=b;const on=(id,f)=>{const x=$(id);if(x)x.onclick=f};
+  on('aLock',()=>{act({type:'sel',list:ui.sel});act({type:'lock'});tone('lock')});
+  on('hBegin',()=>act({type:'begin'}));on('hPause',()=>act({type:V().paused?'resume':'pause'}));on('hAdd',()=>{act({type:'add'});toast('Added 30 seconds')});
+  on('hBell',()=>confirmBox('Ring the bell now?','The hour ends at once and keyholders start choosing.','Ring it',()=>act({type:'bell'})));
+  on('hRush',()=>confirmBox('Pick for them?','Any keyholder who has not locked in gets a random choice.','Pick at random',()=>act({type:'rush'})));
+  on('hReveal',()=>act({type:'reveal'}));on('hAgain',()=>startGame(true));on('hLobby',()=>{S=null;ui.up=false;saveSess();broadcast();render();showLobby()});
+}
+function confirmBox(t,p,ok,f){const o=overlay(`<h2>${esc(t)}</h2><p>${esc(p)}</p><div class="foot"><button class="btn" id="cNo">Cancel</button><button class="btn gold" id="cOk">${esc(ok)}</button></div>`);o.querySelector('#cNo').onclick=closeLayer;o.querySelector('#cOk').onclick=()=>{closeLayer();f()}}
+/* the clock ticks between renders; last ten seconds beep and buzz */
+function tickClock(){
+  const v=V();if(!v||!['talk','pick'].includes(v.phase))return;
+  const ms=left(v),tot=(v.phase==='talk'?v.secs[v.hour]:PICK_SECS)*1000,tm=$('tm'),tb=$('tb');
+  if(tm){tm.textContent=fmt(ms);tm.classList.toggle('low',ms<=10000&&!v.paused)}if(tb)tb.style.width=100*ms/tot+'%';
+  const s=Math.ceil(ms/1000);if(!v.paused&&v.phase==='talk'&&s<=10&&s>0&&s!==ui.lastBeep){ui.lastBeep=s;tone('tick');if(s<=3)buzz(60)}
+}
+let wl=null;function keepAwake(){try{if(!wl&&navigator.wakeLock&&document.visibilityState==='visible'&&V()&&V().phase!=='end')navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>wl=null)}).catch(()=>{})}catch(e){}}
+function buzz(p){try{navigator.vibrate?.(p)}catch(e){}}
+
+/* ---------- sound ---------- */
+let ac=null;
+function tone(kind){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime;
+  if(kind==='bell'){[[392,1],[392*2.76,.35],[392*5.4,.15],[196,.5]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.16*a,t);g.gain.exponentialRampToValueAtTime(.001,t+2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.3)});return}
+  const seq={tap:[[620,.05]],flip:[[300,.06,'triangle'],[240,.08,'triangle']],lock:[[520,.07],[780,.1]],deal:[[392,.08],[494,.08],[587,.12]],start:[[523,.1],[659,.16]],move:[[659,.1],[523,.1],[784,.2]],tick:[[880,.04]],win:[[523,.12],[659,.12],[784,.12],[1047,.3]]}[kind]||[];
+  seq.forEach(([f,d,ty])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(.11,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.85})}catch(e){}}
+
+/* ---------- overlays ---------- */
+const layer=$('layer');
+function closeLayer(){layer.innerHTML=''}
+function overlay(html,cls='',key=''){
+  const ex=layer.firstElementChild;
+  if(key&&ex&&ex.dataset.key===key){const s=ex.scrollTop,f=document.activeElement,fid=f&&ex.contains(f)?f.id:'',sel=fid&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null;
+    const c=ex.querySelector('.sheet');c.className='sheet '+cls;c.innerHTML=html;ex.scrollTop=s;
+    if(fid){const n=ex.querySelector('#'+fid);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(...sel)}catch(e){}}}return ex}
+  layer.innerHTML=`<div class="ov" data-key="${key}"><div class="sheet ${cls}">${html}</div></div>`;return layer.firstElementChild}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function banner(t,c){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.banner').forEach(b=>b.remove());const d=document.createElement('div');d.className='banner';d.style.setProperty('--bc',c);d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
+const opt=(id,list,cur)=>`<select id="${id}">${list.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
+function lobbyPlayers(){const g=net.guests.filter(x=>x.conn?.open).map(x=>x.name);return lobby.play?[lobby.myName||'Host',...g]:g}
+function paceList(h){return['quick','std','long'].map(p=>[p,{quick:'Quick',std:'Standard',long:'Long'}[p]+': '+PACE[h][p].map(s=>fmtS(s).replace(' min','m')).join(' · ')])}
+function showLobby(){
+  const L=lobby,host=net.mode==='host'&&net.code,guest=net.mode==='guest';
+  let b=`<h1>Midnight Ball</h1><p>A hidden-role party game for a group in two rooms. Team Dawn hides the Duchess, Team Dusk hunts her with the Vampire. Every phone holds one secret; the host runs the clock.</p>`;
+  if(guest){
+    const names=net.lobby?.names||[];
+    b+=`<div class="code">${esc(net.code)}</div><div class="status${net.connected?' ok':''}"><i></i>${net.connected?(S?'Back in the game':'Joined. Waiting for the host to start…'):'Connecting to the room…'}</div>
+      ${names.length?`<div class="roster">${names.map(n=>`<span class="chip"><span>${esc(n)}</span></span>`).join('')}</div>`:''}
+      ${net.lobby?`<p class="hint" style="margin-top:12px">${esc(net.lobby.summary||'')}</p>`:''}
+      <div class="foot" style="margin-top:14px">${S?'<button class="btn" id="lClose">Back to game</button>':''}<button class="btn" id="lLeave">Leave room</button></div>`;
+  }else{
+    b+=`<div class="tabs">${host?'':`<button class="tab${L.tab==='host'?' sel':''}" data-t="host"><b>Host</b><span>Run the clock on this phone</span></button><button class="tab${L.tab==='join'?' sel':''}" data-t="join"><b>Join</b><span>Enter a room code</span></button>`}</div>`;
+    if(L.tab==='join'&&!host){
+      b+=`<div class="fields"><label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Name" autocomplete="nickname"></label><label class="f">Room code<input id="fCode" maxlength="5" value="${esc(L.join)}" placeholder="ABCDE" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.1em"></label></div>
+      ${ONLINE?'':'<p class="hint">Rooms need the hosted version of the game.</p>'}<div class="foot"><button class="btn gold" id="lJoin" ${ONLINE?'':'disabled'}>Join room</button></div>`;
+    }else{
+      const ps=lobbyPlayers(),n=ps.length;
+      if(!ONLINE)b+=`<p class="hint">Rooms need the hosted version of the game (it opens from the games page).</p>`;
+      else if(host){
+        b+=`<p style="margin-bottom:4px">Everyone opens the game and joins with this code:</p><div class="code">${net.code}</div><div class="foot" style="justify-content:flex-start;margin-bottom:12px"><button class="btn sm" id="lCopy">Copy invite link</button></div>
+        <div class="status${n>=MINP?' ok':''}"><i></i>${n} ${n===1?'guest':'guests'}${n<MINP?` · need at least ${MINP}`:n<6?' · 6 or more is best':''}</div>
+        <div class="roster" style="margin-bottom:6px">${ps.map((p,i)=>`<span class="chip${L.play&&i===0?' me':''}"><span>${esc(p)}${L.play&&i===0?' (you)':''}</span></span>`).join('')}</div>`;
+      }
+      b+=`${host?'<h3>Settings</h3>':''}<div class="fields"><label class="f">Your name<input id="fMy" maxlength="16" value="${esc(L.myName)}" placeholder="Host" autocomplete="nickname"></label>
+        <label class="f">Hours before midnight${opt('fH',[[3,'3 hours'],[5,'5 hours']],L.hours)}</label>
+        <label class="f">Hour lengths${opt('fP',paceList(L.hours),L.pace)}</label>
+        <label class="f">Guests swapped per bell${opt('fX',[['auto','By group size'],['one','Always 1']],L.counts)}</label></div>
+        <div class="fields"><label class="ck"><input type="checkbox" id="fPlay" ${L.play?'checked':''}><span>I'm playing too<small>Untick to only run the clock.</small></span></label>
+        <label class="ck"><input type="checkbox" id="fSeer" ${L.seer?'checked':''}><span>Seer and Thrall<small>From 7 guests. One extra role per team.</small></span></label>
+        <label class="ck"><input type="checkbox" id="fWand" ${L.wanderer?'checked':''}><span>Wanderer<small>Joins when the count is odd.</small></span></label></div>`;
+      b+=`<div class="foot" style="margin-top:16px">${S?'<button class="btn" id="lClose">Back to game</button>':''}${host?`<button class="btn" id="lLeave">Close room</button><button class="btn gold" id="lGo" ${n>=MINP?'':'disabled'}>Deal roles</button>`:`<button class="btn gold" id="lHost" ${ONLINE?'':'disabled'}>Create room</button>`}</div>`;
+    }
+  }
+  b+=`<div class="foot" style="justify-content:flex-start;margin-top:14px"><button class="btn sm" id="lRules">How to play</button><button class="btn sm" id="lSound">${sound?'Sound on':'Sound off'}</button><a class="btn sm" href="../" style="text-decoration:none;display:inline-grid;place-items:center">All games</a></div>`;
+  const o=overlay(b,'','lobby'),q=id=>o.querySelector('#'+id),read=()=>readLobby(o);
+  o.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{read();L.tab=x.dataset.t;showLobby()});
+  ['fH','fP','fX','fPlay','fSeer','fWand'].forEach(id=>{if(q(id))q(id).onchange=()=>{read();if(id==='fH')L.pace=L.pace;showLobby();sendLobby()}});
+  if(q('fMy'))q('fMy').oninput=()=>{read();if(host)sendLobby()};
+  if(q('lClose'))q('lClose').onclick=closeLayer;
+  q('lRules').onclick=rulesBox;q('lSound').onclick=()=>{toggleSound();showLobby()};
+  if(q('lCopy'))q('lCopy').onclick=()=>{const u=location.origin+location.pathname+'?room='+net.code;navigator.clipboard?.writeText(u).then(()=>toast('Invite link copied'),()=>toast(u))};
+  if(q('lHost'))q('lHost').onclick=()=>{read();hostRoom()};
+  if(q('lJoin'))q('lJoin').onclick=()=>{read();if(!L.join)return toast('Enter the room code');if(!L.myName)return toast('Enter your name');joinRoom(L.join)};
+  if(q('lLeave'))q('lLeave').onclick=()=>{teardown();S=null;render();showLobby()};
+  if(q('lGo'))q('lGo').onclick=()=>{read();if(S&&S.phase!=='end')confirmBox('Deal a new night?','The night in progress ends and everyone gets new roles.','Deal again',()=>startGame(false));else startGame(false)};
+}
+function readLobby(o){const L=lobby,v=id=>o.querySelector('#'+id),val=id=>v(id)?.value;
+  if(v('fMy'))L.myName=val('fMy').trim().slice(0,16);if(v('fCode'))L.join=val('fCode').trim().toUpperCase();
+  if(v('fH'))L.hours=+val('fH');if(v('fP'))L.pace=val('fP');if(v('fX'))L.counts=val('fX');
+  if(v('fPlay'))L.play=v('fPlay').checked;if(v('fSeer'))L.seer=v('fSeer').checked;if(v('fWand'))L.wanderer=v('fWand').checked;
+  try{const{tab,join,...keep}=L;localStorage.setItem('mb-lobby',JSON.stringify(keep))}catch(e){}}
+function summary(){const L=lobby;return`${L.hours} hours (${PACE[L.hours][L.pace].map(s=>fmtS(s)).join(', ')})${L.seer?' · Seer and Thrall from 7':''}${L.wanderer?' · Wanderer when odd':''}`}
+function startGame(again){
+  if(net.mode!=='host')return;
+  let names;
+  if(again&&S){ // same table, fresh roles: keep seats, drop nobody
+    names=S.names;
+  }else{
+    const live=net.guests.filter(g=>g.conn?.open);net.guests=live;
+    live.forEach((g,i)=>g.seat=lobby.play?i+1:i);net.me=lobby.play?0:-1;
+    names=lobby.play?[lobby.myName||'Host',...live.map(g=>g.name)]:live.map(g=>g.name);
+  }
+  if(names.length<MINP)return toast(`Need at least ${MINP} guests`);
+  const prev=V();S=newGame(names,{hours:lobby.hours,pace:lobby.pace,counts:lobby.counts,seer:lobby.seer,wanderer:lobby.wanderer});
+  ui.up=false;ui.sel=[];closeLayer();saveSess();broadcast();afterChange(prev);
+}
+function rulesBox(){
+  const row=(r)=>{const R=ROLE[r];return`<div class="rrow" style="--tc:${TEAM[R.team].col}">${ico(R.icon)}<div><b>${R.name} <small style="color:${TEAM[R.team].col}">${TEAM[R.team].short}</small></b><span>${R.goal}</span></div></div>`};
+  const o=overlay(`<div class="rules"><h1>How to play</h1>
+  <p>You need two rooms (or two corners far apart) and 6 or more people, each with a phone. One person hosts and starts the room; everyone else joins with the code.</p>
+  <ol>
+  <li><b>Secret roles.</b> <span>Every phone deals one role and a starting hall: Ivy Hall or Raven Hall. Go to that room. Tap your card to peek, then hide it.</span></li>
+  <li><b>Two teams, two key guests.</b> <span>Team Dawn protects the Duchess. Team Dusk serves the Vampire. When midnight strikes, if the Vampire is in the same hall as the Duchess, Dusk wins. If not, Dawn wins.</span></li>
+  <li><b>Talk.</b> <span>While the clock runs, talk to anyone in your hall. Say what you like, true or false. Shouting between halls is not allowed.</span></li>
+  <li><b>Show your phone.</b> <span>To prove something, show one person your colour (team only) or unmask (your whole role). Use the buttons under your card. Words can lie; the phone cannot.</span></li>
+  <li><b>Keyholders.</b> <span>Each hall has one keyholder. Tap a name in your hall to back them. Whoever has the most backing holds the key, and you can switch at any time while the clock runs.</span></li>
+  <li><b>The bell.</b> <span>When the hour ends, each keyholder picks guests from their hall to send across (the number is on screen). Keyholders can't send themselves. Those guests walk to the other hall at once.</span></li>
+  <li><b>Midnight.</b> <span>There are 3 hours by default, each shorter than the last. After the last swap the host strikes midnight and every role is shown.</span></li>
+  </ol>
+  <h3>The roles</h3><div class="rlist">${['duchess','vampire','dawn','dusk','seer','thrall','wanderer'].map(row).join('')}</div>
+  <h3>Guests swapped at each bell</h3>
+  <table class="tbl"><tr><th>Group</th><th>3 hours</th><th>5 hours</th></tr><tr><td>Up to 10</td><td>1 · 1 · 1</td><td>1 each hour</td></tr><tr><td>11 to 17</td><td>2 · 1 · 1</td><td>2 · 2 · 1 · 1 · 1</td></tr><tr><td>18 or more</td><td>3 · 2 · 1</td><td>3 · 3 · 2 · 2 · 1</td></tr></table>
+  <p class="hint">The host's phone runs the clock. It can pause, add 30 seconds or ring the bell early. If a keyholder takes longer than a minute to choose, the game picks for them at random.</p>
+  <div class="foot"><button class="btn gold" id="rOk">Got it</button></div></div>`,'','rules');
+  const back=()=>{closeLayer();if(!V())showLobby()};o.querySelector('#rOk').onclick=back;o.onclick=e=>{if(e.target===o)back()};
+}
+function confetti(c1){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('confetti');cv.hidden=false;const x=cv.getContext('2d'),dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;x.scale(dpr,dpr);
+  const cols=[c1,'#fff','#f5c451','#e5364f','#6aa8ff'];const P=Array.from({length:150},()=>({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:Math.random()*6+3,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,s:Math.random()<.5}));
+  let t=0;const step=()=>{x.clearRect(0,0,innerWidth,innerHeight);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=.15;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;if(p.s)x.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{x.beginPath();x.arc(0,0,p.r/1.4,0,7);x.fill()}x.restore()});if(++t<170)requestAnimationFrame(step);else cv.hidden=true};step();
+}
+
+/* ---------- networking (PeerJS, free public broker) ----------
+   Star layout: the host's phone is authoritative, runs the rules and the clock, and sends every guest a redacted view
+   (only their own role). Guests carry a client id kept in localStorage, so a guest who reloads or reopens the page
+   gets their seat back; a guest whose id was lost can retake a disconnected seat by typing the same name.
+   Rooms survive backgrounding: the broker link auto-reconnects with the same room code, guests auto-rejoin,
+   and the host's game is kept in sessionStorage so a reloaded or discarded tab reopens the same room and night. */
+const PREFIX='midnightball-v1-',PEER_OPTS=window.MB_PEER||{},SKEY='mb-session';
+const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+let CID='';try{CID=localStorage.getItem('mb-cid')||'';if(!CID){CID=Math.random().toString(36).slice(2,12);localStorage.setItem('mb-cid',CID)}}catch(e){}
+try{const t=sessionStorage.getItem('mb-tab');if(t)CID=t;else sessionStorage.setItem('mb-tab',CID||(CID=Math.random().toString(36).slice(2,12)))}catch(e){if(!CID)CID=Math.random().toString(36).slice(2,12)}
+const NR={timer:0,tries:0,cto:0,lost:false};
+function saveSess(){try{if(!net.code||net.mode==='none'){sessionStorage.removeItem(SKEY);return}
+  sessionStorage.setItem(SKEY,JSON.stringify({mode:net.mode,code:net.code,me:net.me,guests:net.mode==='host'?net.guests.map(g=>({cid:g.cid,name:g.name,seat:g.seat})):[],S:net.mode==='host'?S:null,name:lobby.myName}))}catch(e){}}
+function loadSess(){try{return JSON.parse(sessionStorage.getItem(SKEY)||'null')}catch(e){return null}}
+function retry(fn){clearTimeout(NR.timer);const d=Math.min(800*2**NR.tries,8000);NR.tries++;NR.timer=setTimeout(fn,d)}
+function lostLink(){if(!NR.lost){NR.lost=true;toast('Connection dropped. Reconnecting…')}}
+function backOnline(){NR.tries=0;if(NR.lost){NR.lost=false;toast('Reconnected')}}
+function teardown(){clearTimeout(NR.timer);clearTimeout(NR.cto);NR.tries=0;NR.lost=false;const p=net.peer,c=net.conn,gs=net.guests;
+  Object.assign(net,{mode:'none',me:-1,peer:null,conn:null,guests:[],code:'',offset:0,connected:false,fresh:false,ever:false,lobby:null});
+  try{c?.close();gs.forEach(g=>g.conn?.close());p?.destroy()}catch(e){}saveSess()}
+function sendLobby(){if(net.mode!=='host')return;const now=Date.now(),names=lobbyPlayers(),sm=summary();net.guests.forEach(g=>{if(g.conn?.open&&!(S&&g.seat!=null))g.conn.send({t:'lobby',names,summary:sm,now})})}
+function broadcast(){
+  if(net.mode!=='host')return;const now=Date.now();
+  net.guests.forEach(g=>{if(!g.conn?.open)return;if(S&&g.seat!=null)g.conn.send({t:'state',s:view(S,g.seat),me:g.seat,now});else g.conn.send({t:'lobby',names:lobbyPlayers(),summary:summary(),now})});
+}
+function hostRoom(code){teardown();S=null;net.mode='host';net.me=lobby.play?0:-1;net.code=code||newCode();net.fresh=!code;saveSess();hostPeer();showLobby()}
+function hostPeer(){
+  if(net.mode!=='host')return;
+  const old=net.peer;net.peer=null;try{old?.destroy()}catch(e){}
+  const p=new Peer(PREFIX+net.code,PEER_OPTS);net.peer=p;
+  p.on('open',()=>{if(net.peer!==p)return;net.fresh=false;saveSess();backOnline();if(!S)showLobby();else render()});
+  p.on('disconnected',()=>{if(net.peer!==p||p.destroyed)return;lostLink();retry(hostLink)});
+  p.on('error',err=>{if(net.peer!==p)return;
+    if(err.type==='unavailable-id'){if(net.fresh){net.code=newCode();hostPeer()}else{lostLink();retry(hostPeer)}return}
+    if(['network','server-error','socket-error','socket-closed','disconnected'].includes(err.type)){lostLink();retry(hostLink);return}
+    toast('Connection problem: '+err.type)});
+  p.on('connection',c=>{
+    if(net.peer!==p)return;
+    c.on('data',m=>{
+      if(m?.t==='hello'){
+        const cid=String(m.cid||c.peer),name=String(m.name||'Guest').trim().slice(0,16)||'Guest';
+        let g=net.guests.find(x=>x.cid===cid);
+        if(!g&&S){ // lost their id: let them retake a disconnected seat with the same name
+          const seat=S.names.findIndex((nm,i)=>nm.toLowerCase()===name.toLowerCase()&&i!==net.me&&!net.guests.some(x=>x.seat===i&&x.conn?.open));
+          if(seat>=0){g=net.guests.find(x=>x.seat===seat);if(g)g.cid=cid;else{g={cid,name,seat};net.guests.push(g)}}
+        }
+        if(!g){
+          if(S){c.send({t:'full',why:'A night is already under way in this room. Ask the host to go back to the lobby.'});setTimeout(()=>c.close(),300);return}
+          if(lobbyPlayers().length>=MAXP){c.send({t:'full',why:'This room is full.'});setTimeout(()=>c.close(),300);return}
+          net.guests=net.guests.filter(x=>x.conn?.open||x.seat!=null);g={cid,name,seat:null};net.guests.push(g);toast(name+' joined')}
+        else{if(g.conn&&g.conn!==c){try{g.conn.close()}catch(e){}}if(S)toast(g.name+' is back')}
+        g.conn=c;if(g.seat==null||!S)g.name=name;
+        saveSess();broadcast();if(!S)showLobby();else render();return}
+      const g=net.guests.find(x=>x.conn===c);if(!g)return;
+      if(m?.t==='act'&&S&&g.seat!=null){const n=apply(S,m.a,g.seat,false);if(n)commit(n);else broadcast()}
+    });
+    c.on('close',()=>{const g=net.guests.find(x=>x.conn===c);if(!g)return;g.conn=null;
+      if(!S||g.seat==null){net.guests=net.guests.filter(x=>x!==g);if(!S){toast(g.name+' left');showLobby()}}
+      else{toast(g.name+' dropped out. Their seat is kept.');render()}});
+  });
+}
+function hostLink(){const p=net.peer;if(net.mode!=='host')return;if(!p||p.destroyed)hostPeer();else if(p.disconnected)p.reconnect()}
+function joinRoom(code){teardown();S=null;net.mode='guest';net.code=code;saveSess();guestLink();showLobby()}
+function guestLink(){
+  if(net.mode!=='guest')return;let p=net.peer;
+  if(p&&!p.destroyed&&p.disconnected){p.reconnect();return}
+  if(p&&!p.destroyed&&p.open){guestConnect(p);return}
+  if(p&&!p.destroyed)return;
+  p=new Peer(PEER_OPTS);net.peer=p;
+  p.on('open',()=>{if(net.peer===p)guestConnect(p)});
+  p.on('disconnected',()=>{if(net.peer!==p||p.destroyed)return;if(net.ever)lostLink();retry(guestLink)});
+  p.on('error',err=>{if(net.peer!==p)return;
+    if(err.type==='peer-unavailable'){if(!net.ever){toast('No room with that code');teardown();lobby.tab='join';showLobby();return}lostLink();retry(guestLink);return}
+    if(['network','server-error','socket-error','socket-closed','disconnected'].includes(err.type)){if(net.ever)lostLink();retry(()=>{if(p.destroyed)net.peer=null;guestLink()});return}
+    toast('Connection problem: '+err.type)});
+}
+function guestConnect(p){
+  if(net.conn?.open&&net.connected)return;
+  const old=net.conn;net.conn=null;try{old?.close()}catch(e){}
+  const c=p.connect(PREFIX+net.code,{reliable:true,serialization:'json'});net.conn=c;
+  clearTimeout(NR.cto);NR.cto=setTimeout(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close()}catch(e){}retry(guestLink)}},10000);
+  c.on('open',()=>{if(net.conn!==c)return;clearTimeout(NR.cto);net.connected=true;net.ever=true;backOnline();c.send({t:'hello',name:lobby.myName||'Guest',cid:CID});if(!S)showLobby()});
+  c.on('data',m=>{if(net.conn!==c)return;
+    if(m?.t==='full'){toast(m.why||'Room is full');teardown();lobby.tab='join';showLobby();return}
+    if(m?.t==='lobby'){net.offset=m.now-Date.now();net.lobby={names:m.names||[],summary:m.summary};if(S){S=null;ui.up=false;render()}showLobby();return}
+    if(m?.t==='state'){net.offset=m.now-Date.now();net.me=m.me;const prev=S;S=m.s;if(!prev&&layer.firstElementChild?.dataset.key==='lobby')closeLayer();
+      if(S.phase!=='pick')ui.sel=[];else if(S.picks[S.hall[net.me]]?.length||!prev||prev.phase!=='pick')ui.sel=S.picks[S.hall[net.me]]||[];
+      afterChange(prev)}});
+  c.on('close',()=>{if(net.conn!==c)return;net.conn=null;net.connected=false;if(net.mode!=='guest')return;lostLink();retry(guestLink)});
+}
+function wake(){if(net.mode==='host'){NR.tries=0;hostLink()}else if(net.mode==='guest'&&!(net.conn?.open&&net.connected)){NR.tries=0;guestLink()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();if(V())render()}else saveSess()});
+addEventListener('pagehide',saveSess);addEventListener('online',wake);addEventListener('focus',wake);
+
+/* ---------- clock loop, chrome ---------- */
+setInterval(()=>{
+  if(!S)return;tickClock();
+  if(net.mode==='host'){const n=apply(S,{type:'tick'},net.me,true);if(n)commit(n)}
+},250);
+function toggleSound(){sound=!sound;try{localStorage.setItem('mb-sound',sound?'1':'0')}catch(e){}renderHeader();if(sound)tone('tap')}
+$('btnRules').onclick=rulesBox;
+$('btnMenu').onclick=showLobby;
+$('btnSound').onclick=toggleSound;
+window.MB={get S(){return S},apply,view,newGame,net,count}; // handy for testing in the console
+function start(){
+  const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase(),ss=loadSess();
+  if(ss&&ss.code&&(!room||room===ss.code)){ // resume a room this tab was in before it was reloaded or discarded
+    if(ss.name)lobby.myName=ss.name;
+    if(ss.mode==='host'){const keep=ss.S?.v===1?ss.S:null;lobby.play=ss.me>=0;hostRoom(ss.code);S=keep;net.me=ss.me;net.guests=(ss.guests||[]).filter(g=>keep&&g.seat!=null).map(g=>({...g,conn:null}));saveSess();if(S){closeLayer();render()}toast('Reopening room '+ss.code+'…');return}
+    if(ss.mode==='guest'){lobby.tab='join';lobby.join=ss.code;joinRoom(ss.code);net.ever=true;return}
+  }
+  if(room){lobby.tab='join';lobby.join=room}
+  render();
+}
+start();
+}
+</script>
+</body>
+</html>
